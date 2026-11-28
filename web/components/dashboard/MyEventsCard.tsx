@@ -11,7 +11,7 @@ import { useTranslation } from "@/lib/i18n";
 import { eventRows, minutesFor, type EventRow } from "@/lib/student-home";
 import type { RegistrationListItem } from "@/lib/types";
 import { DashCard } from "./DashCard";
-import { CompetitionResultDialog } from "./CompetitionResultDialog";
+import { CompetitionResultDialog } from "@/components/exam/CompetitionResultDialog";
 
 const TZ = "Asia/Jakarta";
 // Prototype .ab-btn.sm: 34px, 13px side padding.
