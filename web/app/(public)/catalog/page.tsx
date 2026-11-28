@@ -47,7 +47,7 @@ function CatalogFallback() {
 function CatalogHero() {
   const { t } = useTranslation();
   return (
-    <section className="relative overflow-hidden pt-32 pb-12">
+    <section className="relative overflow-hidden pt-32 pb-8">
       <div
         aria-hidden
         className="page-hero-fade absolute inset-0 -z-10 bg-brand-50"
@@ -67,7 +67,7 @@ export default function CatalogPage() {
   return (
     <div>
       <CatalogHero />
-      <section data-reveal className={`${wrap} pt-12 pb-20`}>
+      <section data-reveal className={`${wrap} pt-0 pb-20`}>
         <Suspense fallback={<CatalogFallback />}>
           <CatalogContent />
         </Suspense>
