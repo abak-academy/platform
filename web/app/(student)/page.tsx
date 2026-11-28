@@ -15,7 +15,7 @@ import { PageHead } from "@/components/shell/PageHead";
 import { PendingBanner } from "@/components/dashboard/PendingBanner";
 import { ShippingStrip } from "@/components/dashboard/ShippingStrip";
 import { EventCarousel } from "@/components/dashboard/EventCarousel";
-import { MyEventsCard } from "@/components/dashboard/MyEventsCard";
+import { EventCalendarCard } from "@/components/dashboard/EventCalendarCard";
 import { ContinueLearningCard } from "@/components/dashboard/ContinueLearningCard";
 import { StudySummaryCard } from "@/components/dashboard/StudySummaryCard";
 import { ShopSection } from "@/components/dashboard/ShopSection";
@@ -101,7 +101,7 @@ function Dashboard() {
             ) : (
               <EventCarousel slides={eventSeries.isError ? [] : slides} />
             )}
-            <MyEventsCard registrations={regs} now={now} isLoading={registrations.isLoading} isError={registrations.isError} />
+            <EventCalendarCard events={eventSeries.data ?? []} isLoading={eventSeries.isLoading} isError={eventSeries.isError} />
           </div>
 
           <div className={ROW_B}>

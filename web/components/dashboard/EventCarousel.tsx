@@ -28,7 +28,7 @@ export function EventCarousel({ slides }: { slides: HeroSlide[] }) {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const id = setInterval(() => setIndex((i) => (i + 1) % count), INTERVAL_MS);
     return () => clearInterval(id);
-  }, [count, paused]);
+  }, [count, paused, index]);
 
   const mine = (
     <Button asChild variant="line-light" className="border-white/50 hover:bg-white/12">

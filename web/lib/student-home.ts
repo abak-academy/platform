@@ -1,9 +1,6 @@
 import { computeCardState } from "@/lib/exam-card-state";
-import { workingMinutes } from "@/lib/exam-schedule";
 import { isPhysicalType } from "@/lib/shipping";
-import type { EventIllustration, EventTone, Order, OrderItem, Product, ProductType, PublicEvent, RegistrationListItem } from "@/lib/types";
-
-export { workingMinutes as minutesFor };
+import type { EventIllustration, EventTone, Order, OrderItem, Product, ProductType, PublicEvent, PublicMilestone, RegistrationListItem } from "@/lib/types";
 
 const LIVE_KINDS = ["start", "checkin", "in_progress"];
 
@@ -86,34 +83,43 @@ export function levelText(stages: string[], gradeMin: number | null, gradeMax: n
   return [stage, grade].filter(Boolean).join(" · ");
 }
 
-export interface EventRow {
-  reg: RegistrationListItem;
-  live: boolean;
-  action: "competition" | "result" | "expired" | "start" | "detail";
+export type CalendarPhase = "live" | "open" | "soon" | "closed";
+
+export interface CalendarRow {
+  slug: string;
+  name: string;
+  phase: CalendarPhase;
+  date: string | null;
+  label: string | null;
 }
 
-const MAX_EVENT_ROWS = 4;
+const MAX_CALENDAR_ROWS = 4;
+const PHASE_ORDER: Record<CalendarPhase, number> = { live: 0, open: 1, soon: 2, closed: 3 };
 
-export function eventRows(regs: RegistrationListItem[], now: number): EventRow[] {
-  const rows = regs.map((reg): EventRow & { finished: boolean } => {
-    const kind = computeCardState(reg, now).kind;
-    const live = LIVE_KINDS.includes(kind);
-    const action = reg.competition_result
-      ? "competition"
-      : kind === "submitted"
-        ? "result"
-        : kind === "expired"
-          ? "expired"
-          : live
-            ? "start"
-            : "detail";
-    return { reg, live, action, finished: kind === "submitted" || kind === "expired" };
+function calendarEntry(schedule: PublicMilestone[]): { date: string; label: string } | null {
+  const sorted = [...schedule].sort((a, b) => a.starts_on.localeCompare(b.starts_on));
+  const entry = sorted.find((m) => m.state === "ongoing") ?? sorted.find((m) => m.state !== "done");
+  if (entry) return { date: entry.starts_on, label: entry.label };
+  const last = sorted[sorted.length - 1];
+  return last ? { date: last.ends_on ?? last.starts_on, label: last.label } : null;
+}
+
+export function calendarRows(events: PublicEvent[]): CalendarRow[] {
+  const rows = events.map((ev): CalendarRow => {
+    const entry = calendarEntry(ev.schedule ?? []);
+    const phase: CalendarPhase = ev.open_editions.some((ed) => ed.phase === "live")
+      ? "live"
+      : ev.open_editions.length > 0
+        ? "open"
+        : (ev.schedule ?? []).some((m) => m.state !== "done")
+          ? "soon"
+          : "closed";
+    return { slug: ev.slug, name: ev.short_name ?? ev.name, phase, date: entry?.date ?? null, label: entry?.label ?? null };
   });
-  const sched = (r: EventRow) => (r.reg.scheduled_at ? time(r.reg.scheduled_at) : Infinity);
-  const end = (r: EventRow) => time(r.reg.scheduled_end_at ?? r.reg.scheduled_at ?? undefined);
-  const open = rows.filter((r) => !r.finished).sort((a, b) => sched(a) - sched(b));
-  const done = rows.filter((r) => r.finished).sort((a, b) => end(b) - end(a));
-  return [...open, ...done].slice(0, MAX_EVENT_ROWS).map(({ finished: _, ...r }) => r);
+  const byDate = (a: CalendarRow, b: CalendarRow) => (a.date ?? "9999").localeCompare(b.date ?? "9999");
+  return rows
+    .sort((a, b) => PHASE_ORDER[a.phase] - PHASE_ORDER[b.phase] || (a.phase === "closed" ? byDate(b, a) : byDate(a, b)))
+    .slice(0, MAX_CALENDAR_ROWS);
 }
 
 // progress is a 0–1 fraction (service/student.go).

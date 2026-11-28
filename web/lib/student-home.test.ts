@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   courseRowText,
-  eventRows,
+  calendarRows,
   heroEvents,
   kompetisiCount,
   levelText,
@@ -140,39 +140,47 @@ describe("levelText", () => {
   it("is empty when nothing is set", () => expect(levelText([], null, null, "Kelas")).toBe(""));
 });
 
-describe("eventRows", () => {
-  it("orders unfinished by schedule asc with unscheduled last, then finished newest first", () => {
-    const regs = [
-      reg({ id: "none" }),
-      reg({ id: "late", scheduled_at: iso(600), scheduled_end_at: iso(700) }),
-      reg({ id: "soon", scheduled_at: iso(60), scheduled_end_at: iso(120) }),
-      reg({ id: "doneOld", status: "submitted", scheduled_at: iso(-900) }),
-      reg({ id: "doneNew", status: "submitted", scheduled_at: iso(-500), scheduled_end_at: iso(-400) }),
-    ];
-    expect(eventRows(regs, NOW).map((r) => r.reg.id)).toEqual(["soon", "late", "none", "doneNew"]);
+describe("calendarRows", () => {
+  const ms = (label: string, starts_on: string, state: string, ends_on: string | null = null) => ({ label, starts_on, ends_on, state });
+  const ev = (slug: string, schedule: PublicEvent["schedule"], eds: PublicEdition[] = [], short: string | null = null) => ({
+    ...event(slug, eds),
+    short_name: short,
+    schedule,
   });
-  it("caps at 4", () => {
-    const regs = Array.from({ length: 6 }, (_, i) => reg({ id: "r" + i }));
-    expect(eventRows(regs, NOW)).toHaveLength(4);
+
+  it("orders live, open, soon (by date) and closed last, using short_name", () => {
+    const rows = calendarRows([
+      ev("closed", [ms("Final", "2026-05-01", "done")]),
+      ev("soonLate", [ms("Babak", "2027-03-01", "upcoming")]),
+      ev("soonEarly", [ms("Babak", "2027-01-01", "upcoming")]),
+      ev("open", [ms("Daftar", "2026-11-01", "ongoing")], [edition({ phase: "open" })], "OPN"),
+      ev("live", [ms("Ujian", "2026-11-20", "ongoing")], [edition({ phase: "open" }), edition({ phase: "live" })]),
+    ]);
+    expect(rows.map((r) => r.slug)).toEqual(["live", "open", "soonEarly", "soonLate"]);
+    expect(rows.map((r) => r.phase)).toEqual(["live", "open", "soon", "soon"]);
+    expect(rows[1].name).toBe("OPN");
   });
-  it("resolves actions with competition first, even when submitted", () => {
-    const comp = { score: 1, rank: null, award: null, certificate_url: null, published_at: iso(0) };
-    const rows = eventRows(
-      [
-        reg({ id: "comp", status: "submitted", competition_result: comp }),
-        reg({ id: "nocomp", status: "submitted", competition_result: null }),
-        reg({ id: "exp", scheduled_at: iso(-120), scheduled_end_at: iso(-60) }),
-        reg({ id: "go", status: "in_progress" }),
-      ],
-      NOW,
-    );
-    const by = Object.fromEntries(rows.map((r) => [r.reg.id, r]));
-    expect(by.comp.action).toBe("competition");
-    expect(by.nocomp.action).toBe("result");
-    expect(by.exp.action).toBe("expired");
-    expect(by.go).toMatchObject({ action: "start", live: true });
-    const [locked] = eventRows([reg({ scheduled_at: iso(60), scheduled_end_at: iso(120) })], NOW);
-    expect(locked).toMatchObject({ action: "detail", live: false });
+  it("keeps closed events last and newest first when they fit the cap", () => {
+    const rows = calendarRows([
+      ev("old", [ms("Final", "2026-01-01", "done")]),
+      ev("new", [ms("Final", "2026-06-01", "done")]),
+    ]);
+    expect(rows.map((r) => r.slug)).toEqual(["new", "old"]);
+  });
+  it("picks the ongoing entry over an earlier upcoming-sorted one, else the next upcoming, else the last done", () => {
+    const [a, b, c] = calendarRows([
+      ev("a", [ms("Daftar", "2026-10-01", "done"), ms("Babak 1", "2026-11-20", "ongoing"), ms("Final", "2026-12-20", "upcoming")]),
+      ev("b", [ms("Daftar", "2026-10-01", "done"), ms("Final", "2026-12-20", "upcoming")]),
+      ev("c", [ms("Daftar", "2026-01-01", "done", "2026-01-10")]),
+    ].map((e, i) => (i < 2 ? { ...e, open_editions: [edition()] } : e)));
+    expect([a.date, a.label]).toEqual(["2026-11-20", "Babak 1"]);
+    expect([b.date, b.label]).toEqual(["2026-12-20", "Final"]);
+    expect([c.date, c.label]).toEqual(["2026-01-10", "Daftar"]);
+  });
+  it("handles events without a schedule and caps at 4", () => {
+    const rows = calendarRows(Array.from({ length: 6 }, (_, i) => ev("e" + i, [])));
+    expect(rows).toHaveLength(4);
+    expect(rows[0]).toMatchObject({ date: null, label: null, phase: "closed" });
   });
 });
 
