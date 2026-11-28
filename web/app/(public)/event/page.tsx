@@ -114,7 +114,7 @@ export default function EventPage() {
         <div aria-hidden className="page-hero-fade absolute inset-0 -z-10 bg-brand-50" />
         <div className={wrap}>
           <span className="type-overline text-ember-700">{t("event_page_eyebrow")}</span>
-          <h1 className="mt-2 type-display">{t("event_page_title")}</h1>
+          <h1 className="type-display-xl mt-2 text-ink-900">{t("event_page_title")}</h1>
           <p className="mt-3 max-w-2xl type-body text-ink-700">{t("event_page_lede")}</p>
         </div>
       </section>

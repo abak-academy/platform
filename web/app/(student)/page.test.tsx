@@ -198,11 +198,11 @@ describe("DashboardPage", () => {
     expect(screen.queryByText("Pesananmu sedang dikemas")).not.toBeInTheDocument();
   });
 
-  it("omits the shop when products fail to load", async () => {
+  it("shows a retry state inside the shop when products fail to load", async () => {
     setApi({ "/products": fail() });
     renderPage();
     await screen.findByText("Lanjut belajar");
-    await waitFor(() => expect(screen.queryByText("Dari Toko")).not.toBeInTheDocument());
+    expect(await screen.findByRole("button", { name: "Coba lagi" })).toBeInTheDocument();
     expect(screen.queryByText("Buku Pilihan")).not.toBeInTheDocument();
   });
 

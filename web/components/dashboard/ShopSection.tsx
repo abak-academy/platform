@@ -1,17 +1,21 @@
 "use client";
 
 import Link from "next/link";
+import { useCallback, useState } from "react";
 import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { ProductCard } from "@/components/catalog/ProductCard";
+import { CatalogBrowser } from "@/components/catalog/CatalogBrowser";
+import type { CatalogCategory } from "@/components/catalog/CategoryRail";
 import { useTranslation } from "@/lib/i18n";
-import { shopPicks } from "@/lib/student-home";
+import { shopVisible } from "@/lib/student-home";
 import type { Product } from "@/lib/types";
 
-export function ShopPicks({ products, enrolledCourseIds }: { products: Product[]; enrolledCourseIds: string[] }) {
+export function ShopSection({ enrolledCourseIds }: { enrolledCourseIds: string[] }) {
   const { t } = useTranslation();
-  const picks = shopPicks(products, enrolledCourseIds);
-  if (picks.length === 0) return null;
+  const [category, setCategory] = useState<CatalogCategory>("all");
+  const key = enrolledCourseIds.join(",");
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const visible = useCallback((p: Product) => shopVisible(p, enrolledCourseIds), [key]);
 
   return (
     <section className="flex flex-col">
@@ -24,11 +28,7 @@ export function ShopPicks({ products, enrolledCourseIds }: { products: Product[]
           </Link>
         </Button>
       </div>
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(255px,1fr))] gap-[18px]">
-        {picks.map((p) => (
-          <ProductCard key={p.id} product={p} />
-        ))}
-      </div>
+      <CatalogBrowser category={category} onCategoryChange={setCategory} visible={visible} embedded />
     </section>
   );
 }

@@ -5,7 +5,6 @@ import { useDashboard } from "@/lib/hooks/students";
 import { useOrders } from "@/lib/hooks/orders";
 import { useRegistrations } from "@/lib/hooks/exam";
 import { useEventSeries } from "@/lib/hooks/event-series";
-import { useProducts } from "@/lib/hooks/products";
 import { useTranslation } from "@/lib/i18n";
 import { heroEvents, pickShipment } from "@/lib/student-home";
 import { useAuthStore } from "@/stores/auth";
@@ -19,7 +18,7 @@ import { EventCarousel } from "@/components/dashboard/EventCarousel";
 import { MyEventsCard } from "@/components/dashboard/MyEventsCard";
 import { ContinueLearningCard } from "@/components/dashboard/ContinueLearningCard";
 import { StudySummaryCard } from "@/components/dashboard/StudySummaryCard";
-import { ShopPicks } from "@/components/dashboard/ShopPicks";
+import { ShopSection } from "@/components/dashboard/ShopSection";
 import { Landing } from "@/components/landing/Landing";
 import { greetingKey } from "./home-greeting";
 
@@ -43,7 +42,6 @@ function Dashboard() {
   const orders = useOrders();
   const registrations = useRegistrations();
   const eventSeries = useEventSeries(lang);
-  const products = useProducts();
   const name = firstName(user?.name ?? user?.username ?? undefined);
 
   const now = Date.now();
@@ -111,9 +109,7 @@ function Dashboard() {
             <StudySummaryCard study={data.study_summary} />
           </div>
 
-          {products.data && (
-            <ShopPicks products={products.data} enrolledCourseIds={data.enrolled_courses.map((c) => c.id)} />
-          )}
+          <ShopSection enrolledCourseIds={data.enrolled_courses.map((c) => c.id)} />
         </div>
       ) : null}
     </>

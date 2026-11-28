@@ -126,15 +126,7 @@ export function courseRowText(c: { progress: number; done_lessons: number; total
   };
 }
 
-const MAX_SHOP_PICKS = 4;
-
-export function shopPicks(products: Product[], enrolledCourseIds: string[]): Product[] {
-  const owned = new Set(enrolledCourseIds);
-  return products
-    .filter((p) => {
-      if (p.type === "exam") return false;
-      if (p.type === "course") return !(p.course_ids?.length && p.course_ids.every((id) => owned.has(id)));
-      return p.stock !== 0;
-    })
-    .slice(0, MAX_SHOP_PICKS);
+export function shopVisible(p: Product, enrolledCourseIds: string[]): boolean {
+  if (p.type === "course") return !(p.course_ids?.length && p.course_ids.every((id) => enrolledCourseIds.includes(id)));
+  return p.stock !== 0;
 }

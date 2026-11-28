@@ -8,7 +8,7 @@ import {
   pendingCount,
   pickShipment,
   shipmentSteps,
-  shopPicks,
+  shopVisible,
 } from "./student-home";
 import type { Order, OrderItem, Product, PublicEdition, PublicEvent, RegistrationListItem } from "./types";
 
@@ -189,24 +189,17 @@ function prod(over: Partial<Product>): Product {
   return { id: "p", type: "book", name: "n", price: 1, ...over };
 }
 
-describe("shopPicks", () => {
-  it("skips exams, owned courses and sold-out physical products", () => {
-    const out = shopPicks(
-      [
-        prod({ id: "exam", type: "exam" }),
+describe("shopVisible", () => {
+  it("hides fully-owned courses and sold-out physical products only", () => {
+    const ids = (ps: Product[]) => ps.filter((p) => shopVisible(p, ["c1"])).map((p) => p.id);
+    expect(
+      ids([
         prod({ id: "owned", type: "course", course_ids: ["c1"] }),
         prod({ id: "partial", type: "course", course_ids: ["c1", "c2"] }),
         prod({ id: "nocourses", type: "course" }),
         prod({ id: "soldout", type: "book", stock: 0 }),
         prod({ id: "ok", type: "medal", stock: 3 }),
-      ],
-      ["c1"],
-    );
-    expect(out.map((p) => p.id)).toEqual(["partial", "nocourses", "ok"]);
-  });
-  it("caps at 4 in input order and handles empty", () => {
-    const many = Array.from({ length: 6 }, (_, i) => prod({ id: "p" + i }));
-    expect(shopPicks(many, []).map((p) => p.id)).toEqual(["p0", "p1", "p2", "p3"]);
-    expect(shopPicks([], [])).toEqual([]);
+      ]),
+    ).toEqual(["partial", "nocourses", "ok"]);
   });
 });
