@@ -81,4 +81,20 @@ describe("PageHead", () => {
     rerender(<PageHead title="Halo, Budi" highlight="Sari" />);
     expect(screen.getByRole("heading", { level: 1 }).querySelector("svg")).toBeNull();
   });
+
+  it("home size puts the menu button after the text, default size before it", () => {
+    const order = (size: "home" | "default") => {
+      const { container, unmount } = render(
+        <ShellChromeContext.Provider value={chrome({ showActions: false })}>
+          <PageHead size={size} title="Halo" />
+        </ShellChromeContext.Provider>,
+      );
+      const row = container.querySelector("header > div") as HTMLElement;
+      const kids = [...row.children].map((el) => (el.tagName === "BUTTON" ? "menu" : "text"));
+      unmount();
+      return kids;
+    };
+    expect(order("home")).toEqual(["text", "menu"]);
+    expect(order("default")).toEqual(["menu", "text"]);
+  });
 });
