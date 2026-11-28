@@ -31,7 +31,7 @@ export function StudySummaryCard({ study }: { study: DashboardStudySummary }) {
   return (
     <DashCard icon={Clock} tone="teal" title={t("stu_home_study_title")}>
       {total === 0 ? (
-        <div className="flex flex-1 items-center justify-center py-8 text-center">
+        <div className="flex min-h-[116px] flex-1 items-center justify-center py-8 text-center">
           <p className="text-sm text-ink-600">{t("dash_study_empty")}</p>
         </div>
       ) : (

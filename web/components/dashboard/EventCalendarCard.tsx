@@ -26,7 +26,7 @@ function DateTile({ date, lang }: { date: string | null; lang: string }) {
   return (
     <span
       data-testid="event-date"
-      className="w-10 flex-none rounded-[10px] bg-surface-sunken py-1 text-center font-mono text-[10.5px] font-bold text-ink-600 uppercase"
+      className="w-10 flex-none rounded-[10px] bg-surface-sunken py-1 text-center font-mono text-[10.5px] leading-[1.2] font-bold text-ink-600 uppercase"
     >
       <b className="block font-[family-name:var(--font-display)] text-base leading-[1.1] font-extrabold text-ink-900">
         {d ? d.toLocaleDateString(locale, { day: "numeric", timeZone: TZ }) : "—"}
@@ -85,7 +85,7 @@ export function EventCalendarCard({
         </ul>
       ) : (
         <div className="flex flex-col items-start gap-3">
-          <p className="text-ink-600">{t("stu_home_events_empty")}</p>
+          <p className="mb-2.5 text-ink-600">{t("stu_home_events_empty")}</p>
           <Button asChild size="sm" variant="outline" className={SM}>
             <Link href="/event">{t("stu_home_events_browse")}</Link>
           </Button>

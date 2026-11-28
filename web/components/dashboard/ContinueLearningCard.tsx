@@ -17,7 +17,7 @@ export function ContinueLearningCard({ courses }: { courses: Dashboard["enrolled
   return (
     <DashCard icon={BookOpen} tone="sky" title={t("stu_home_learn_title")} more={{ href: "/courses", label: t("stu_home_events_view_all") }}>
       {courses.length === 0 ? (
-        <p className="text-ink-600">{t("stu_home_learn_empty")}</p>
+        <p className="mb-2.5 text-ink-600">{t("stu_home_learn_empty")}</p>
       ) : (
         <ul className="m-0 mb-2 flex list-none flex-col p-0">
           {courses.map((c) => {
