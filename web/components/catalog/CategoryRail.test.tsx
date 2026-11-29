@@ -17,6 +17,12 @@ describe("CategoryRail", () => {
     expect(screen.getByRole("button", { name: "Kursus" })).toHaveAttribute("aria-pressed", "false");
   });
 
+  it("draws inactive chips on the white surface, not the page paper", () => {
+    render(<CategoryRail value="book" onChange={() => {}} />);
+    expect(screen.getByRole("button", { name: "Kursus" })).toHaveClass("bg-surface");
+    expect(screen.getByRole("button", { name: "Kursus" })).not.toHaveClass("bg-paper");
+  });
+
   it("reports the clicked category", () => {
     const onChange = vi.fn();
     render(<CategoryRail value="all" onChange={onChange} />);
