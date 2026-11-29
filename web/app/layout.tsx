@@ -12,7 +12,7 @@ import { Providers } from "./providers";
 import { siteUrl } from "@/lib/site-metadata";
 import { SESSION_FLAG_SCRIPT } from "@/lib/session-flag";
 
-const plusJakarta = Plus_Jakarta_Sans({ subsets: ["latin"], weight: ["500", "600", "700", "800"], variable: "--font-display" });
+const plusJakarta = Plus_Jakarta_Sans({ subsets: ["latin"], variable: "--font-display" });
 const publicSans = Public_Sans({ subsets: ["latin"], variable: "--font-public-sans" });
 const sourceSerif = Source_Serif_4({ subsets: ["latin"], variable: "--font-source-serif" });
 const splineMono = Spline_Sans_Mono({ subsets: ["latin"], variable: "--font-spline-mono" });
