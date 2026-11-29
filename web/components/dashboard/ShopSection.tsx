@@ -24,7 +24,7 @@ export function ShopSection({ enrolledCourseIds }: { enrolledCourseIds: string[]
   return (
     <section className="flex flex-col">
       <div className="mb-8 flex flex-wrap items-end justify-between gap-3">
-        <div>
+        <div className="min-w-0 flex-1">
           <span className="type-overline text-ember-700">{t("shop_eyebrow")}</span>
           <h2 className="mt-2 type-display-xl text-ink-900">{t("shop_title")}</h2>
           <p className="mt-3 max-w-2xl type-body text-ink-700">{t("shop_tagline")}</p>
