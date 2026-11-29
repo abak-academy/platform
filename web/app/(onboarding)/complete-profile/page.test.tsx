@@ -184,10 +184,10 @@ describe("CompleteProfilePage", () => {
         grade: 12,
       }),
     );
-    expect(replace).not.toHaveBeenCalledWith("/");
+    expect(replace).not.toHaveBeenCalledWith("/dashboard");
 
     invalidation.resolve();
-    await waitFor(() => expect(replace).toHaveBeenCalledWith("/"));
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/dashboard"));
   });
 
   it.each([
@@ -198,7 +198,7 @@ describe("CompleteProfilePage", () => {
 
     renderPage();
 
-    await waitFor(() => expect(replace).toHaveBeenCalledWith("/"));
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/dashboard"));
   });
 
   it("redirects to login without a token", async () => {

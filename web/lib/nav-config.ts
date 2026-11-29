@@ -91,7 +91,7 @@ function cs(
 const STUDENT_NAV: RoleNavConfig = [
   {
     items: [
-      { labelKey: "nav_dashboard", href: "/", icon: LayoutDashboard, exact: true },
+      { labelKey: "nav_dashboard", href: "/dashboard", icon: LayoutDashboard, exact: true },
       { labelKey: "nav_competition", href: "/exam", icon: Trophy, countKey: "kompetisi" },
       { labelKey: "nav_courses", href: "/courses", icon: BookOpen },
       { labelKey: "nav_billing", href: "/orders", icon: Receipt, countKey: "tagihan" },

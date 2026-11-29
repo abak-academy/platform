@@ -153,8 +153,8 @@ describe("LoginPage", () => {
 
   it.each([
     ["/cart", "student", "/cart"],
-    ["https://evil.example", "student", "/"],
-    ["//evil.example", "student", "/"],
+    ["https://evil.example", "student", "/dashboard"],
+    ["//evil.example", "student", "/dashboard"],
     ["/cart", "super_admin", "/admin"],
   ])("next=%s as %s lands on %s", async (next, role, landing) => {
     search.value = `next=${encodeURIComponent(next)}`;

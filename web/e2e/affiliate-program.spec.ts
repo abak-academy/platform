@@ -52,7 +52,7 @@ test.describe("affiliator portal", () => {
   test("an affiliator who opens the student home is sent to the portal", async ({ page, context, request }) => {
     await loginRealAffiliator(context, request);
 
-    await page.goto("/");
+    await page.goto("/dashboard");
 
     await expect(page).toHaveURL(/\/affiliate(\/overview)?$/);
   });

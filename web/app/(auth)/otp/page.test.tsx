@@ -122,7 +122,7 @@ describe("OtpPage", () => {
     fireEvent.click(screen.getByRole("button", { name: /verifikasi/i }));
 
     await waitFor(() => {
-      expect(pushMock).toHaveBeenCalledWith("/");
+      expect(pushMock).toHaveBeenCalledWith("/dashboard");
     });
     expect(verifyMock).toHaveBeenCalledWith(
       expect.objectContaining({ identifier: "budi@example.com", code: "123456", pending_token: "tok-abc" }),
@@ -151,7 +151,7 @@ describe("OtpPage", () => {
 
   it.each([
     ["/cart", "student", "/cart"],
-    ["//evil.example", "student", "/"],
+    ["//evil.example", "student", "/dashboard"],
     ["/cart", "super_admin", "/admin"],
   ])("next=%s as %s lands on %s after verifying", async (next, role, landing) => {
     nextParam.value = next;

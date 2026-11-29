@@ -114,7 +114,7 @@ describe("SiteNav — signed in", () => {
     orders.data = [{ status: "payment_pending" }, { status: "completed" }];
     regs.data = [{}, {}];
     renderNav();
-    expect(screen.getByRole("link", { name: /pub_nav_dashboard/ })).toHaveAttribute("href", "/");
+    expect(screen.getByRole("link", { name: /pub_nav_dashboard/ })).toHaveAttribute("href", "/dashboard");
     expect(await screen.findByText("3")).toBeInTheDocument();
     expect(authFetch).toHaveBeenCalledWith("/orders", undefined, { redirectOn401: false });
     expect(screen.queryByRole("link", { name: "pub_nav_login" })).not.toBeInTheDocument();

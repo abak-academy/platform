@@ -70,7 +70,7 @@ describe("AffiliateLayout", () => {
     token = "t";
     roleState = { role: "student", hydrated: true, meIsError: false };
     const { queryByTestId } = render(<AffiliateLayout>portal</AffiliateLayout>);
-    await waitFor(() => expect(replace).toHaveBeenCalledWith("/"));
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/dashboard"));
     expect(queryByTestId("shell")).not.toBeInTheDocument();
   });
 

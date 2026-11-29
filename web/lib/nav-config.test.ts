@@ -181,7 +181,7 @@ describe("USER_MENU", () => {
     expect(NAV_CONFIG.student).toHaveLength(1);
     expect(NAV_CONFIG.student[0].titleKey).toBeUndefined();
     expect(NAV_CONFIG.student[0].items.map((i) => [i.href, i.countKey])).toEqual([
-      ["/", undefined],
+      ["/dashboard", undefined],
       ["/exam", "kompetisi"],
       ["/courses", undefined],
       ["/orders", "tagihan"],

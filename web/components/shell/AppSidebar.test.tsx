@@ -384,7 +384,7 @@ describe("AppSidebar — student", () => {
   it("lists exactly the four student destinations", () => {
     render(<AppSidebar role="student" />);
     const hrefs = within(screen.getByRole("navigation")).getAllByRole("link").map((a) => a.getAttribute("href"));
-    expect(hrefs).toEqual(["/", "/exam", "/courses", "/orders"]);
+    expect(hrefs).toEqual(["/dashboard", "/exam", "/courses", "/orders"]);
   });
 
   it("badges Kompetisi and Tagihan with their counts and hides zero", () => {

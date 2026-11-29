@@ -355,17 +355,6 @@ describe("StudentLayout", () => {
   });
 
   describe("guest paths", () => {
-    it("renders the public shell for a hydrated guest on / without redirecting", async () => {
-      pathname = "/";
-      const { getByTestId, queryByText } = render(<StudentLayout>landing</StudentLayout>);
-      expect(getByTestId("public-shell")).toHaveTextContent("landing");
-      expect(queryByText("Memuat…")).not.toBeInTheDocument();
-      expect(replace).not.toHaveBeenCalled();
-      // the signed-in layout's endpoints 401 for a guest, and a 401 hard-navigates to /login
-      expect(signedInHooks.orders).not.toHaveBeenCalled();
-      expect(useGuestCartMerge).not.toHaveBeenCalled();
-    });
-
     it("renders the public shell for a hydrated guest on /cart", () => {
       pathname = "/cart";
       const { getByTestId } = render(<StudentLayout>cart</StudentLayout>);
@@ -374,25 +363,11 @@ describe("StudentLayout", () => {
       expect(replace).not.toHaveBeenCalled();
     });
 
-    it("flags the guest landing shell as guest-only", () => {
-      pathname = "/";
-      const { getByTestId } = render(<StudentLayout>landing</StudentLayout>);
-      expect(getByTestId("public-shell")).toHaveAttribute("data-guest-only");
-    });
-
     it("still redirects a guest on any other path", async () => {
       pathname = "/orders";
       const { queryByTestId } = render(<StudentLayout>x</StudentLayout>);
       await waitFor(() => expect(replace).toHaveBeenCalledWith("/login"));
       expect(queryByTestId("public-shell")).not.toBeInTheDocument();
-    });
-
-    it("prerenders the landing on / before hydration, not Memuat", () => {
-      pathname = "/";
-      roleState = { role: undefined, hydrated: false, meIsError: false };
-      const { getByTestId, queryByText } = render(<StudentLayout>landing</StudentLayout>);
-      expect(getByTestId("public-shell")).toBeInTheDocument();
-      expect(queryByText("Memuat…")).not.toBeInTheDocument();
     });
 
     it("keeps Memuat on /cart before hydration", () => {

@@ -66,7 +66,7 @@ export default function CompleteProfilePage() {
     if (isLoading) return;
     if (!profile) return; // still resolving
     if (profile.auth_provider !== "google" || isProfileComplete(profile)) {
-      router.replace("/");
+      router.replace("/dashboard");
     }
   }, [token, isLoading, profile, router]);
 
@@ -89,7 +89,7 @@ export default function CompleteProfilePage() {
       // Invalidate the profile query so the gate re-evaluates with fresh data.
       await queryClient.invalidateQueries({ queryKey: studentsKeys.profile() });
       toast.success("Profil berhasil dilengkapi!");
-      router.replace("/");
+      router.replace("/dashboard");
     } catch (err) {
       toast.error(
         err instanceof Error ? err.message : "Gagal menyimpan profil."

@@ -104,7 +104,7 @@ describe("CatalogPage", () => {
     it("links a signed-in student back to the dashboard", () => {
       useAuthStore.setState({ token: "tok" });
       render(<CatalogPage />);
-      expect(screen.getByRole("link", { name: /beranda/i })).toHaveAttribute("href", "/");
+      expect(screen.getByRole("link", { name: /beranda/i })).toHaveAttribute("href", "/dashboard");
       useAuthStore.setState({ token: null });
     });
   });

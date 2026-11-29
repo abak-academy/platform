@@ -63,10 +63,10 @@ describe("AdminLayout", () => {
     expect(getByTestId("shell")).toHaveAttribute("data-role", "admin_store");
   });
 
-  it("redirects to / when the role is student", async () => {
+  it("redirects to /dashboard when the role is student", async () => {
     authStore = { token: "t", user: { role: "student" } };
     render(<AdminLayout>protected</AdminLayout>);
-    await waitFor(() => expect(replace).toHaveBeenCalledWith("/"));
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/dashboard"));
   });
 
   it("falls back to /auth/me when the store role is missing", async () => {

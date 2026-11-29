@@ -24,7 +24,7 @@ describe("AuthLayout with a signed-in browser", () => {
   it("redirects away from /login", () => {
     nav.pathname = "/login";
     render(<AuthLayout><p>page</p></AuthLayout>);
-    expect(replaceMock).toHaveBeenCalledWith("/");
+    expect(replaceMock).toHaveBeenCalledWith("/dashboard");
     expect(screen.queryByText("page")).toBeNull();
   });
 
