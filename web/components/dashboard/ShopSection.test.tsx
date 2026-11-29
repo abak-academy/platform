@@ -9,6 +9,8 @@ vi.mock("@/lib/hooks/products", () => ({ useProducts: vi.fn() }));
 
 const product = (over: Partial<Product>): Product => ({ id: "p", type: "book", name: "Buku", price: 50000, stock: 5, ...over });
 
+const refetch = vi.fn();
+
 function setup(products: Product[], enrolled: string[] = []) {
   vi.mocked(useProducts).mockReturnValue({ data: products, isLoading: false, isError: false } as never);
   return render(<ShopSection enrolledCourseIds={enrolled} />);
@@ -52,5 +54,44 @@ describe("ShopSection", () => {
     await userEvent.type(screen.getByRole("textbox"), "Dua");
     expect(screen.queryByText("Buku Satu")).not.toBeInTheDocument();
     expect(screen.getByText("Buku Dua")).toBeInTheDocument();
+  });
+
+  it("shows the skeleton while loading", () => {
+    vi.mocked(useProducts).mockReturnValue({ data: undefined, isLoading: true, isError: false } as never);
+    render(<ShopSection enrolledCourseIds={[]} />);
+    expect(screen.getByText("Dari Toko")).toBeInTheDocument();
+    expect(screen.getByTestId("catalog-skeleton")).toBeInTheDocument();
+  });
+
+  it("shows the empty-filter message when search matches nothing", async () => {
+    setup([product({ id: "b1", name: "Buku Satu" })]);
+    await userEvent.type(screen.getByRole("textbox"), "zzz");
+    expect(screen.queryByText("Buku Satu")).not.toBeInTheDocument();
+    expect(screen.getByText("Belum ada produk pada kategori ini.")).toBeInTheDocument();
+  });
+
+  it("shows the error and retries", async () => {
+    refetch.mockReset();
+    vi.mocked(useProducts).mockReturnValue({ data: undefined, isLoading: false, isError: true, error: new Error("boom"), refetch } as never);
+    render(<ShopSection enrolledCourseIds={[]} />);
+    await userEvent.click(screen.getByRole("button", { name: "Coba lagi" }));
+    expect(refetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("renders nothing when no product is visible", () => {
+    const { container } = setup([product({ id: "b0", stock: 0 }), product({ id: "e", type: "exam" })]);
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it("does not mark embedded cards as priority images", () => {
+    setup([product({ id: "b1", name: "Buku Satu", image_url: "https://cdn.test/c.png" })]);
+    const img = screen.getByAltText("Buku Satu");
+    expect(img).toHaveAttribute("loading", "lazy");
+    expect(img).not.toHaveAttribute("fetchpriority");
+  });
+
+  it("has no fixed min height when embedded", () => {
+    const { container } = setup([product({ id: "b1" })]);
+    expect(container.querySelector(".min-h-\\[32rem\\]")).toBeNull();
   });
 });

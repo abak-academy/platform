@@ -756,7 +756,7 @@ describe("ExamPage card parity", () => {
     it("has no results action without a published result", async () => {
       render(<ExamPage />);
       await screen.findByText("Try Out UTBK Gratis #12");
-      expect(screen.queryByRole("button", { name: "Lihat hasil" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Hasil kompetisi" })).not.toBeInTheDocument();
     });
 
     it("opens the result dialog with score, rank, award and certificate link", async () => {
@@ -768,12 +768,28 @@ describe("ExamPage card parity", () => {
         refetch: vi.fn(),
       };
       render(<ExamPage />);
-      await userEvent.click(await screen.findByRole("button", { name: "Lihat hasil" }));
+      await userEvent.click(await screen.findByRole("button", { name: "Hasil kompetisi" }));
       const dialog = await screen.findByRole("dialog");
       expect(within(dialog).getByText(/87\.5/)).toBeInTheDocument();
       expect(within(dialog).getByText(/#3/)).toBeInTheDocument();
       expect(within(dialog).getByText("Gold")).toBeInTheDocument();
       expect(within(dialog).getByRole("link", { name: /sertifikat/i })).toHaveAttribute("href", "https://cdn.test/cert.pdf");
+    });
+
+    it("keeps the session result link and the competition result button distinct when both exist", async () => {
+      registrationsState = {
+        data: [{ ...paidNoSchedule, status: "submitted", session_id: "sess-42", competition_result: published }],
+        isLoading: false,
+        isError: false,
+        error: null,
+        refetch: vi.fn(),
+      };
+      render(<ExamPage />);
+      const link = await screen.findByRole("link", { name: "Lihat hasil" });
+      const button = screen.getByRole("button", { name: "Hasil kompetisi" });
+      expect(link).toHaveAttribute("href", "/exam/sessions/sess-42/result");
+      expect(button).toBeInTheDocument();
+      expect(link).not.toHaveTextContent(button.textContent ?? "");
     });
   });
 });

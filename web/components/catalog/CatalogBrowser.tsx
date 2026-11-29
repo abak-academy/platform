@@ -68,7 +68,7 @@ function CatalogGrid({
     >
       {products.map((p, i) => (
         <div key={p.id} data-tilt className="h-full rounded-lg">
-          <ProductCard product={p} priority={i < PRIORITY_CARDS} className="hover:translate-y-0 hover:shadow-[var(--sh-sm)]" />
+          <ProductCard product={p} priority={!embedded && i < PRIORITY_CARDS} className="hover:translate-y-0 hover:shadow-[var(--sh-sm)]" />
         </div>
       ))}
     </div>
@@ -145,7 +145,7 @@ export function CatalogBrowser({
         </label>
       </div>
 
-      <div className="min-h-[32rem]">
+      <div className={embedded ? undefined : "min-h-[32rem]"}>
         {isError ? (
           <div className="rounded-lg border border-danger/30 bg-danger-bg px-5 py-4 text-sm text-danger">
             <p>

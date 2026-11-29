@@ -50,5 +50,11 @@ describe("EventCalendarCard", () => {
     rerender(<EventCalendarCard events={[]} isError />);
     expect(screen.queryByTestId("events-loading")).not.toBeInTheDocument();
     expect(screen.queryByText("Belum ada event terjadwal.")).not.toBeInTheDocument();
+    expect(screen.getByText("Gagal memuat dashboard.")).toBeInTheDocument();
+  });
+
+  it("labels an ongoing event without open editions as Berlangsung", () => {
+    render(<EventCalendarCard events={[event({ schedule: [ms("Babak 1", "2026-11-20", "ongoing")] })]} />);
+    expect(screen.getByText("Berlangsung")).toBeInTheDocument();
   });
 });

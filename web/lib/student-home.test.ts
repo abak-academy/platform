@@ -167,6 +167,22 @@ describe("calendarRows", () => {
     ]);
     expect(rows.map((r) => r.slug)).toEqual(["new", "old"]);
   });
+  it("marks an event with no open editions but an ongoing milestone as ongoing, between open and soon", () => {
+    const rows = calendarRows([
+      ev("soon", [ms("Babak", "2027-01-01", "upcoming")]),
+      ev("going", [ms("Babak", "2026-11-20", "ongoing")]),
+      ev("open", [ms("Daftar", "2026-11-01", "ongoing")], [edition({ phase: "open" })]),
+    ]);
+    expect(rows.map((r) => [r.slug, r.phase])).toEqual([["open", "open"], ["going", "ongoing"], ["soon", "soon"]]);
+  });
+  it("sorts closed events without a date after dated closed ones", () => {
+    const rows = calendarRows([
+      ev("nodate", []),
+      ev("old", [ms("Final", "2026-01-01", "done")]),
+      ev("new", [ms("Final", "2026-06-01", "done")]),
+    ]);
+    expect(rows.map((r) => r.slug)).toEqual(["new", "old", "nodate"]);
+  });
   it("picks the ongoing entry over an earlier upcoming-sorted one, else the next upcoming, else the last done", () => {
     const [a, b, c] = calendarRows([
       ev("a", [ms("Daftar", "2026-10-01", "done"), ms("Babak 1", "2026-11-20", "ongoing"), ms("Final", "2026-12-20", "upcoming")]),

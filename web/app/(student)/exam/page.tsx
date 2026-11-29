@@ -310,7 +310,7 @@ function PkgCard({ reg }: { reg: RegistrationListItem }) {
         {reg.competition_result && (
           <div className="mt-2.5 flex justify-end">
             <Button size="sm" className={SM} onClick={() => setResultOpen(true)}>
-              {t("stu_home_events_results")}
+              {t("competition_result_cta")}
             </Button>
             <CompetitionResultDialog
               open={resultOpen}

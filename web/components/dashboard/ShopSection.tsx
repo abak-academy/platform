@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { CatalogBrowser } from "@/components/catalog/CatalogBrowser";
 import type { CatalogCategory } from "@/components/catalog/CategoryRail";
 import { useTranslation } from "@/lib/i18n";
+import { useProducts } from "@/lib/hooks/products";
 import { shopVisible } from "@/lib/student-home";
 import type { Product } from "@/lib/types";
 
@@ -16,6 +17,9 @@ export function ShopSection({ enrolledCourseIds }: { enrolledCourseIds: string[]
   const key = enrolledCourseIds.join(",");
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const visible = useCallback((p: Product) => shopVisible(p, enrolledCourseIds), [key]);
+
+  const { data, isLoading, isError } = useProducts();
+  if (!isLoading && !isError && !data?.some((p) => p.type !== "exam" && visible(p))) return null;
 
   return (
     <section className="flex flex-col">

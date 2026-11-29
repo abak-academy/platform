@@ -13,9 +13,10 @@ import { DashCard } from "./DashCard";
 const TZ = "Asia/Jakarta";
 const SM = "px-[13px]";
 
-const CHIP: Record<CalendarPhase, { variant: "live" | "brand" | "gold" | "mute"; key: "stu_home_events_live" | "stu_home_events_open" | "stu_home_events_soon" | "stu_home_events_done" }> = {
+const CHIP: Record<CalendarPhase, { variant: "live" | "brand" | "gold" | "mute"; key: "stu_home_events_live" | "stu_home_events_open" | "land_story_state_ongoing" | "stu_home_events_soon" | "stu_home_events_done" }> = {
   live: { variant: "live", key: "stu_home_events_live" },
   open: { variant: "brand", key: "stu_home_events_open" },
+  ongoing: { variant: "brand", key: "land_story_state_ongoing" },
   soon: { variant: "gold", key: "stu_home_events_soon" },
   closed: { variant: "mute", key: "stu_home_events_done" },
 };

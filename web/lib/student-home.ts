@@ -83,7 +83,7 @@ export function levelText(stages: string[], gradeMin: number | null, gradeMax: n
   return [stage, grade].filter(Boolean).join(" · ");
 }
 
-export type CalendarPhase = "live" | "open" | "soon" | "closed";
+export type CalendarPhase = "live" | "open" | "ongoing" | "soon" | "closed";
 
 export interface CalendarRow {
   slug: string;
@@ -94,7 +94,7 @@ export interface CalendarRow {
 }
 
 const MAX_CALENDAR_ROWS = 4;
-const PHASE_ORDER: Record<CalendarPhase, number> = { live: 0, open: 1, soon: 2, closed: 3 };
+const PHASE_ORDER: Record<CalendarPhase, number> = { live: 0, open: 1, ongoing: 2, soon: 3, closed: 4 };
 
 function calendarEntry(schedule: PublicMilestone[]): { date: string; label: string } | null {
   const sorted = [...schedule].sort((a, b) => a.starts_on.localeCompare(b.starts_on));
@@ -111,14 +111,17 @@ export function calendarRows(events: PublicEvent[]): CalendarRow[] {
       ? "live"
       : ev.open_editions.length > 0
         ? "open"
-        : (ev.schedule ?? []).some((m) => m.state !== "done")
-          ? "soon"
-          : "closed";
+        : (ev.schedule ?? []).some((m) => m.state === "ongoing")
+          ? "ongoing"
+          : (ev.schedule ?? []).some((m) => m.state !== "done")
+            ? "soon"
+            : "closed";
     return { slug: ev.slug, name: ev.short_name ?? ev.name, phase, date: entry?.date ?? null, label: entry?.label ?? null };
   });
   const byDate = (a: CalendarRow, b: CalendarRow) => (a.date ?? "9999").localeCompare(b.date ?? "9999");
+  const newestFirst = (a: CalendarRow, b: CalendarRow) => (!a.date || !b.date ? byDate(a, b) : byDate(b, a));
   return rows
-    .sort((a, b) => PHASE_ORDER[a.phase] - PHASE_ORDER[b.phase] || (a.phase === "closed" ? byDate(b, a) : byDate(a, b)))
+    .sort((a, b) => PHASE_ORDER[a.phase] - PHASE_ORDER[b.phase] || (a.phase === "closed" ? newestFirst(a, b) : byDate(a, b)))
     .slice(0, MAX_CALENDAR_ROWS);
 }
 
