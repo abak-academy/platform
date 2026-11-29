@@ -23,7 +23,7 @@ describe("AdminAuthLayout", () => {
   it("sends a signed-in user away and shows only the loading text", () => {
     useAuthStore.setState({ token: "t" } as never);
     render(<AdminAuthLayout><p>form</p></AdminAuthLayout>);
-    expect(replace).toHaveBeenCalledWith("/");
+    expect(replace).toHaveBeenCalledWith("/dashboard");
     expect(screen.queryByText("form")).toBeNull();
   });
 });

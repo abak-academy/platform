@@ -3,8 +3,8 @@ import { adminHomeForRole, loginPathForRole, redirectForRole } from "./auth-redi
 import { ADMIN_ROLES, NAV_CONFIG, type UserRole } from "./nav-config";
 
 describe("redirectForRole", () => {
-  it("returns '/' for student", () => {
-    expect(redirectForRole("student")).toBe("/");
+  it("returns '/dashboard' for student", () => {
+    expect(redirectForRole("student")).toBe("/dashboard");
   });
 
   it("returns '/admin' for every admin role", () => {
@@ -19,10 +19,10 @@ describe("redirectForRole", () => {
     }
   });
 
-  it("defaults to '/' for unknown or missing role", () => {
-    expect(redirectForRole("unknown")).toBe("/");
-    expect(redirectForRole(undefined)).toBe("/");
-    expect(redirectForRole(null)).toBe("/");
+  it("defaults to '/dashboard' for unknown or missing role", () => {
+    expect(redirectForRole("unknown")).toBe("/dashboard");
+    expect(redirectForRole(undefined)).toBe("/dashboard");
+    expect(redirectForRole(null)).toBe("/dashboard");
   });
 });
 

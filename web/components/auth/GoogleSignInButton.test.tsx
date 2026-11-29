@@ -93,7 +93,7 @@ describe("GoogleSignInButton", () => {
 
   it.each([
     ["/cart", "student", "/cart"],
-    ["//evil.example", "student", "/"],
+    ["//evil.example", "student", "/dashboard"],
     ["/cart", "super_admin", "/admin"],
   ])("next=%s as %s lands on %s", async (next, role, landing) => {
     let callback: ((response: { credential: string }) => void) | undefined;

@@ -4,6 +4,7 @@ import { useEffect, useId, useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ChevronDown } from "lucide-react";
+import { redirectForRole } from "@/lib/auth-redirect";
 import { useMe } from "@/lib/hooks/auth";
 import { Badge } from "@/components/ui/badge";
 import { AbakWordmark } from "./AbakWordmark";
@@ -210,7 +211,7 @@ export function AppSidebar({ role, counts, subtitle }: AppSidebarProps) {
   return (
     <div className="flex min-h-0 flex-1 flex-col px-3.5 py-[18px]">
       <div className="flex shrink-0 flex-col px-1.5 pb-4">
-        <Link href="/" aria-label="Abak Academy">
+        <Link href={redirectForRole(role)} aria-label="Abak Academy">
           <AbakWordmark size={36} />
         </Link>
       </div>

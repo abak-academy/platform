@@ -19,7 +19,7 @@ export function AuthShell({
   const redirectSignedIn = !!token && pathname !== "/reset-password";
 
   useEffect(() => {
-    if (redirectSignedIn) router.replace("/");
+    if (redirectSignedIn) router.replace("/dashboard");
   }, [redirectSignedIn, router]);
 
   if (redirectSignedIn) {

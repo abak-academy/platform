@@ -23,7 +23,7 @@ const SNAP_SRC =
   process.env.NEXT_PUBLIC_MIDTRANS_SNAP_URL ??
   "https://app.sandbox.midtrans.com/snap/snap.js";
 
-const GUEST_PATHS = ["/", "/cart"];
+const GUEST_PATHS = ["/cart"];
 
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8080/api/v1";
 
@@ -34,7 +34,7 @@ export default function StudentLayout({ children }: { children: React.ReactNode 
 
   // Guests must never mount the signed-in layout: its profile/orders hooks 401, and a 401 sends the browser to /login.
   if (GUEST_PATHS.includes(pathname) && !token) {
-    if (hydrated || pathname === "/") return <PublicShell guestOnly>{children}</PublicShell>;
+    if (hydrated) return <PublicShell guestOnly>{children}</PublicShell>;
     return (
       <div className="flex min-h-screen items-center justify-center text-ink-500">
         Memuat…

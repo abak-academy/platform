@@ -54,7 +54,7 @@ function CatalogGrid({
         {token && !embedded && (
           <div className="mt-8 flex justify-center">
             <Button asChild variant="ghost">
-              <Link href="/">{t("store_back_dashboard")}</Link>
+              <Link href="/dashboard">{t("store_back_dashboard")}</Link>
             </Button>
           </div>
         )}

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useAuthStore } from "@/stores/auth";
 import { useResolvedRole } from "@/lib/hooks/use-capability";
 import { AppShell } from "@/components/shell/AppShell";
+import { redirectForRole } from "@/lib/auth-redirect";
 import { ADMIN_ROLES } from "@/lib/nav-config";
 import "./admin-theme.css";
 
@@ -30,7 +31,7 @@ export default function AdminLayout({
       return;
     }
     if (effectiveRole && !ADMIN_ROLES.includes(effectiveRole)) {
-      router.replace("/");
+      router.replace(redirectForRole(effectiveRole));
     }
   }, [hydrated, token, effectiveRole, meIsError, router]);
 
