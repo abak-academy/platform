@@ -21,6 +21,10 @@ secrets() {
   env_file="$(gcloud compute ssh "$VM" --zone "$VM_ZONE" --tunnel-through-iap --quiet --project "$PROJECT" --command 'sudo cat /opt/demo/.env' 2>/dev/null)"
   local pg redis; pg="$(sed -n 's/^PG_PASSWORD=//p' <<<"$env_file")"; redis="$(sed -n 's/^REDIS_PASSWORD=//p' <<<"$env_file")"
   [ -n "$pg" ] && [ -n "$redis" ] || { echo "could not read passwords from $VM" >&2; exit 1; }
+  # demo-gcs-hmac holds "<access id>\n<secret>" for the abak-demo-run service account (bucket abak-demo-media only).
+  local hmac access_key secret_key
+  hmac="$(gcloud secrets versions access latest --secret demo-gcs-hmac --project "$PROJECT")"
+  access_key="$(sed -n 1p <<<"$hmac")"; secret_key="$(sed -n 2p <<<"$hmac")"
   local vm_ip; vm_ip="$(gcloud compute instances describe "$VM" --zone "$VM_ZONE" --project "$PROJECT" --format='value(networkInterfaces[0].networkIP)')"
   cat > "$tmp/secrets.yaml" <<YAML
 database_url: "postgres://abak:${pg}@${vm_ip}:5432/abak_academy?sslmode=disable"
@@ -28,8 +32,8 @@ migration_database_url: ""
 jwt_secret: "$(openssl rand -hex 32)"
 config_encryption_key: "$(openssl rand -hex 32)"
 otp_secret: "$(openssl rand -hex 16)"
-object_storage_access_key: "demo-disabled"
-object_storage_secret_key: "demo-disabled"
+object_storage_access_key: "${access_key}"
+object_storage_secret_key: "${secret_key}"
 redis_password: "${redis}"
 midtrans_server_key: ""
 midtrans_client_key: ""
@@ -40,6 +44,8 @@ YAML
     local name="${pair%%:*}" file="${pair#*:}"
     gcloud secrets describe "$name" --project "$PROJECT" >/dev/null 2>&1 || gcloud secrets create "$name" --project "$PROJECT" --replication-policy=automatic
     gcloud secrets versions add "$name" --project "$PROJECT" --data-file "$file"
+    gcloud secrets add-iam-policy-binding "$name" --project "$PROJECT" --role roles/secretmanager.secretAccessor \
+      --member "serviceAccount:$(gcloud projects describe "$PROJECT" --format='value(projectNumber)')-compute@developer.gserviceaccount.com" >/dev/null
   done
 }
 
