@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import DashboardPage from "./page";
@@ -109,7 +109,10 @@ const edition = (productId: string, examIds: string[], title: string) => ({
 });
 
 const event: PublicEvent = {
+  slug: "olimpiade",
   name: "Olimpiade Sains",
+  short_name: null,
+  schedule: [{ label: "Babak Penyisihan", starts_on: "2026-12-05", ends_on: null, state: "upcoming" }],
   illustration: "science",
   tone: "teal",
   open_editions: [edition("pe-open", ["exam-free"], "Babak Terbuka"), edition("pe-reg", ["exam-mine"], "Babak Terdaftar")],
@@ -199,12 +202,22 @@ describe("DashboardPage", () => {
     expect(screen.queryByText("Pesananmu sedang dikemas")).not.toBeInTheDocument();
   });
 
-  it("omits the shop when products fail to load", async () => {
+  it("shows a retry state inside the shop when products fail to load", async () => {
     setApi({ "/products": fail() });
     renderPage();
     await screen.findByText("Lanjut belajar");
-    await waitFor(() => expect(screen.queryByText("Dari Toko")).not.toBeInTheDocument());
+    expect(await screen.findByRole("button", { name: "Coba lagi" })).toBeInTheDocument();
     expect(screen.queryByText("Buku Pilihan")).not.toBeInTheDocument();
+  });
+
+  it("lists events in the calendar card, not the student's exam registrations", async () => {
+    setApi({ "/exam/registrations": ok([registration("exam-mine")]) });
+    renderPage();
+    const card = (await screen.findByText("Event & kompetisi")).closest("section") as HTMLElement;
+    const link = await within(card).findByRole("link", { name: /Olimpiade Sains/ });
+    expect(link).toHaveAttribute("href", "/event#olimpiade");
+    expect(within(card).getByText("Babak Penyisihan")).toBeInTheDocument();
+    expect(within(card).queryByText("Tryout Alpha")).not.toBeInTheDocument();
   });
 
   it("excludes a registered edition from the carousel", async () => {
@@ -214,20 +227,20 @@ describe("DashboardPage", () => {
     expect(screen.queryByText(/Babak Terdaftar/)).not.toBeInTheDocument();
   });
 
-  it("holds the skeletons and never shows the empty copy while registrations load", async () => {
+  it("holds the carousel skeleton while registrations load but still lists the calendar", async () => {
     setApi({ "/exam/registrations": () => new Promise(() => {}) });
     renderPage();
     await screen.findByText("Lanjut belajar");
     expect(screen.getByTestId("carousel-skeleton")).toBeInTheDocument();
-    expect(screen.getByTestId("events-loading")).toBeInTheDocument();
-    expect(screen.queryByText("Belum ada event yang kamu ikuti.")).not.toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: /Olimpiade Sains/ })).toBeInTheDocument();
+    expect(screen.queryByText("Belum ada event terjadwal.")).not.toBeInTheDocument();
   });
 
-  it("shows a neutral line, not the empty copy, when registrations fail", async () => {
+  it("keeps the calendar and carousel when registrations fail", async () => {
     setApi({ "/exam/registrations": fail() });
     renderPage();
-    expect(await screen.findByText("Gagal memuat dashboard.")).toBeInTheDocument();
-    expect(screen.queryByText("Belum ada event yang kamu ikuti.")).not.toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: /Olimpiade Sains/ })).toBeInTheDocument();
+    expect(screen.queryByText("Gagal memuat dashboard.")).not.toBeInTheDocument();
     expect(await screen.findByText(/Babak Terbuka/)).toBeInTheDocument();
   });
 
@@ -235,6 +248,7 @@ describe("DashboardPage", () => {
     setApi({ "/event-series": fail() });
     renderPage();
     expect(await screen.findByText("Belum ada event baru")).toBeInTheDocument();
+    expect(await screen.findByText("Gagal memuat dashboard.")).toBeInTheDocument();
   });
 
   it("does not render ranking, exam progress, popular lessons or the old hero", async () => {

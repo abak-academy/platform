@@ -23,6 +23,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
+import { CompetitionResultDialog } from "@/components/exam/CompetitionResultDialog";
 import { PageHead } from "@/components/shell/PageHead";
 import { Spot } from "@/components/dashboard/Spot";
 import { cn } from "@/lib/utils";
@@ -102,6 +103,7 @@ function PkgCard({ reg }: { reg: RegistrationListItem }) {
   const { t, lang } = useTranslation();
   const router = useRouter();
   const [now, setNow] = useState(() => Date.now());
+  const [resultOpen, setResultOpen] = useState(false);
 
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 30_000);
@@ -303,6 +305,20 @@ function PkgCard({ reg }: { reg: RegistrationListItem }) {
                 <Link href={detailHref}>{t("competition_view_detail")}</Link>
               </Button>
             )}
+          </div>
+        )}
+        {reg.competition_result && (
+          <div className="mt-2.5 flex justify-end">
+            <Button size="sm" className={SM} onClick={() => setResultOpen(true)}>
+              {t("competition_result_cta")}
+            </Button>
+            <CompetitionResultDialog
+              open={resultOpen}
+              onOpenChange={setResultOpen}
+              examTitle={reg.exam_title}
+              result={reg.competition_result}
+              leaderboardHref={null}
+            />
           </div>
         )}
       </div>

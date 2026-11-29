@@ -54,6 +54,7 @@ export function PageHead({ title, sub, eyebrow, actions, back, className, highli
 
   const showActions = chrome?.showActions ?? false;
   const home = size === "home";
+  const menuButton = chrome && <MenuButton onClick={chrome.openMenu} buttonRef={chrome.menuButtonRef} />;
 
   return (
     <header className={cn("flex flex-col gap-1", home && "pt-6 pb-1 max-narrow:pt-3", className)}>
@@ -64,9 +65,9 @@ export function PageHead({ title, sub, eyebrow, actions, back, className, highli
         </Link>
       )}
       <div className={cn("flex flex-wrap", home ? "items-end gap-5" : "items-center gap-3")}>
-        {chrome && <MenuButton onClick={chrome.openMenu} buttonRef={chrome.menuButtonRef} />}
+        {chrome && !home && menuButton}
         <div className="min-w-0 flex-1">
-          {eyebrow && <p className={cn("type-overline text-ink-600", !home && "mb-1")}>{eyebrow}</p>}
+          {eyebrow && <p className={cn("type-overline text-ink-600", home ? "leading-[23.25px]" : "mb-1")}>{eyebrow}</p>}
           <h1
             className={cn(
               "text-ink-900",
@@ -79,6 +80,7 @@ export function PageHead({ title, sub, eyebrow, actions, back, className, highli
           </h1>
           {sub && <p className={cn("text-ink-600", home ? "text-[15px]" : "mt-1 text-sm leading-[1.55]")}>{sub}</p>}
         </div>
+        {chrome && home && menuButton}
         {(actions || (chrome && showActions)) && (
           <div className="flex flex-wrap items-center gap-2 max-narrow:w-full">
             {actions}

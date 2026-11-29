@@ -1,0 +1,38 @@
+"use client";
+
+import Link from "next/link";
+import { useCallback, useState } from "react";
+import { ArrowRight } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { CatalogBrowser } from "@/components/catalog/CatalogBrowser";
+import type { CatalogCategory } from "@/components/catalog/CategoryRail";
+import { useTranslation } from "@/lib/i18n";
+import { useProducts } from "@/lib/hooks/products";
+import { shopVisible } from "@/lib/student-home";
+import type { Product } from "@/lib/types";
+
+export function ShopSection({ enrolledCourseIds }: { enrolledCourseIds: string[] }) {
+  const { t } = useTranslation();
+  const [category, setCategory] = useState<CatalogCategory>("all");
+  const key = enrolledCourseIds.join(",");
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const visible = useCallback((p: Product) => shopVisible(p, enrolledCourseIds), [key]);
+
+  const { data, isLoading, isError } = useProducts();
+  if (!isLoading && !isError && !data?.some((p) => p.type !== "exam" && visible(p))) return null;
+
+  return (
+    <section className="flex flex-col">
+      <div className="mb-3.5 flex flex-wrap items-center justify-between gap-3">
+        <h2 className="type-h2 text-ink-900">{t("stu_home_shop_title")}</h2>
+        <Button asChild variant="ghost" size="sm" className="px-[13px]">
+          <Link href="/catalog">
+            {t("stu_home_shop_link")}
+            <ArrowRight />
+          </Link>
+        </Button>
+      </div>
+      <CatalogBrowser category={category} onCategoryChange={setCategory} visible={visible} embedded />
+    </section>
+  );
+}

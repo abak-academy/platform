@@ -110,16 +110,16 @@ export default function EventPage() {
 
   return (
     <div>
-      <section className="relative overflow-hidden pt-32 pb-12">
+      <section className="relative overflow-hidden pt-32 pb-8">
         <div aria-hidden className="page-hero-fade absolute inset-0 -z-10 bg-brand-50" />
         <div className={wrap}>
           <span className="type-overline text-ember-700">{t("event_page_eyebrow")}</span>
-          <h1 className="mt-2 type-display">{t("event_page_title")}</h1>
+          <h1 className="type-display-xl mt-2 text-ink-900">{t("event_page_title")}</h1>
           <p className="mt-3 max-w-2xl type-body text-ink-700">{t("event_page_lede")}</p>
         </div>
       </section>
 
-      <section data-reveal className="py-12">
+      <section data-reveal className="pb-12">
         <div className={wrap}>
           <span className="type-overline text-ink-600">{t("event_page_know_eyebrow")}</span>
           <h2 className="mt-1 mb-6 type-h1">{t("event_page_know_title")}</h2>
