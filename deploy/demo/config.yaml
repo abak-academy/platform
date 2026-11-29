@@ -1,0 +1,20 @@
+http_port: "8080"
+redis_addr: "10.20.0.5:6379"
+gotenberg_url: "http://10.20.0.5:3000"
+worker_poll_interval: "5s"
+cors_origins:
+  - "https://demo-web-281709074160.asia-southeast2.run.app"
+access_token_ttl: "15m"
+refresh_token_ttl: "168h"
+otp_ttl: "5m"
+google_client_id: ""
+midtrans_env: "sandbox"
+object_storage_endpoint: "storage.googleapis.com"
+object_storage_public_endpoint: ""
+object_storage_use_ssl: true
+object_storage_region: "asia-southeast2"
+# TODO: uncertain — no demo bucket exists yet; uploads fail until one is created and these are set
+object_storage_bucket_name: "abak-demo"
+object_storage_private_bucket_name: "abak-demo"
+db_max_conns: 10
+enforce_school_npsn_registration: false
