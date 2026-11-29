@@ -8,6 +8,8 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -1067,9 +1069,9 @@ func TestOTPSendfail_PerChannelIsolation(t *testing.T) {
 		Role:  RoleStudent, Status: "active", OTPEnabled: true,
 	})
 	svc, mr := newTestService(t, repo)
-	// The user has a phone, so PreferredOTPChannel resolves to WhatsApp —
-	// fail only that channel and leave email healthy.
-	svc.otpProvider = &stubOTPProvider{err: errors.New("gateway down"), failChannel: "whatsapp"}
+	// The user has an email, so PreferredOTPChannel resolves to email even with
+	// a phone on file — fail only that channel and leave whatsapp untouched.
+	svc.otpProvider = &stubOTPProvider{err: errors.New("gateway down"), failChannel: "email"}
 
 	for i := 0; i < 3; i++ {
 		if i > 0 {
@@ -1078,23 +1080,23 @@ func TestOTPSendfail_PerChannelIsolation(t *testing.T) {
 		// The register/login path swallows the send failure, so drive the
 		// failures through the resend endpoint which surfaces them.
 		if err := resendFor(ctx, svc, "user@example.com", "1.1.1.1"); !errors.Is(err, ErrEmailDeliveryFailed) {
-			t.Fatalf("whatsapp failure %d: want ErrEmailDeliveryFailed, got %v", i+1, err)
+			t.Fatalf("email failure %d: want ErrEmailDeliveryFailed, got %v", i+1, err)
 		}
 	}
-	if !mr.Exists(otpSendfailKey("u1", "whatsapp")) {
-		t.Error("whatsapp sendfail counter should exist after 3 failures")
+	if !mr.Exists(otpSendfailKey("u1", "email")) {
+		t.Error("email sendfail counter should exist after 3 failures")
 	}
-	if mr.Exists(otpSendfailKey("u1", "email")) {
-		t.Error("email channel must not be flagged by whatsapp failures")
+	if mr.Exists(otpSendfailKey("u1", "whatsapp")) {
+		t.Error("whatsapp channel must not be flagged by email failures")
 	}
-	// Step past the pause the last failure armed. The email channel's claim
-	// then passes while whatsapp stays gated.
+	// Step past the pause the last failure armed. The whatsapp channel's claim
+	// then passes while email stays gated.
 	mr.FastForward(otpSendfailPause + time.Second)
-	if err := svc.claimOTPSend(ctx, loginOTPSendKeys("u1", "email", "1.1.1.1")); err != nil {
-		t.Errorf("email claim after whatsapp sendfail: want nil, got %v", err)
+	if err := svc.claimOTPSend(ctx, loginOTPSendKeys("u1", "whatsapp", "1.1.1.1")); err != nil {
+		t.Errorf("whatsapp claim after email sendfail: want nil, got %v", err)
 	}
-	if err := svc.claimOTPSend(ctx, loginOTPSendKeys("u1", "whatsapp", "1.1.1.1")); !errors.Is(err, ErrOTPRateLimit) {
-		t.Errorf("whatsapp claim: want ErrOTPRateLimit, got %v", err)
+	if err := svc.claimOTPSend(ctx, loginOTPSendKeys("u1", "email", "1.1.1.1")); !errors.Is(err, ErrOTPRateLimit) {
+		t.Errorf("email claim: want ErrOTPRateLimit, got %v", err)
 	}
 }
 
@@ -2055,4 +2057,37 @@ func TestResendOTP_ReArmsTokenOnSuccess(t *testing.T) {
 func resendFor(ctx context.Context, svc *Service, email, ip string) error {
 	_, err := svc.ResendOTP(ctx, "", email, ip)
 	return err
+}
+
+func TestForgotPassword_EmailLinkCarriesAUsableToken(t *testing.T) {
+	ctx := context.Background()
+	repo := newFakeUserRepo()
+	repo.seed(&model.User{ID: "u1", Email: strptr("user@example.com"), Role: RoleStudent, Status: "active", OTPEnabled: true})
+	svc, _ := newTestService(t, repo)
+	svc.cfg.WebBaseURL = "https://hub.example.id/"
+	email := &fakeEmailProvider{}
+	svc.emailProvider = email
+
+	if err := svc.ForgotPassword(ctx, "user@example.com", "1.1.1.1"); err != nil {
+		t.Fatalf("ForgotPassword: %v", err)
+	}
+	if len(email.sent) != 1 {
+		t.Fatalf("emails sent: got %d, want 1", len(email.sent))
+	}
+	body := email.sent[0].body
+	m := regexp.MustCompile(`https://hub\.example\.id/reset-password\?token=(\S+)`).FindStringSubmatch(body)
+	if m == nil {
+		t.Fatalf("no reset link in body:\n%s", body)
+	}
+	token, err := url.QueryUnescape(m[1])
+	if err != nil {
+		t.Fatalf("unescape token: %v", err)
+	}
+	if strings.Contains(token, "u1") {
+		t.Errorf("reset token %q embeds the user id; it lands in URLs and access logs", token)
+	}
+	code := regexp.MustCompile(`\b\d{6}\b`).FindString(body)
+	if err := svc.ResetPassword(ctx, token, code, "newpassword123", "1.1.1.1"); err != nil {
+		t.Fatalf("ResetPassword with the emailed link token and code: %v", err)
+	}
 }

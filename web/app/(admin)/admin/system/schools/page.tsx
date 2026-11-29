@@ -45,6 +45,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useDebouncedValue } from "@/lib/hooks/use-debounced-value";
+import { useHasCapability } from "@/lib/hooks/use-capability";
 import { SchoolBulkImportModal } from "@/components/admin/SchoolBulkImportModal";
 import {
   useAdminSchools,
@@ -86,6 +87,9 @@ const EMPTY_FORM: SchoolForm = {
 export default function SystemSchoolsPage() {
   const { t, lang } = useTranslation();
   const numberLocale = lang === "en" ? "en-US" : "id-ID";
+  // admin_exam/admin_store hold schools:create (register schools) but not
+  // schools:write — they must never see edit/deactivate for an existing row.
+  const canWrite = useHasCapability("schools:write");
   // searchInput is the raw input value; debouncedSearch is what actually goes
   // to the server (q param) and into filterKey below, so pagination doesn't
   // reset and refetch on every keystroke.
@@ -374,27 +378,28 @@ export default function SystemSchoolsPage() {
       key: "actions",
       header: "",
       align: "right",
-      cell: (school) => (
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon-xs" className="rounded-full">
-              <MoreHorizontal className="size-4 text-ink-600" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem onClick={() => handleEditOpen(school)}>
-              <Edit className="mr-2 size-4" />
-              {t("schools_action_edit")}
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => handleStatusToggle(school)}>
-              <Lock className="mr-2 size-4" />
-              {school.status === "active"
-                ? t("accounts_action_deactivate")
-                : t("accounts_action_activate")}
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      ),
+      cell: (school) =>
+        canWrite ? (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="icon-xs" className="rounded-full">
+                <MoreHorizontal className="size-4 text-ink-600" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onClick={() => handleEditOpen(school)}>
+                <Edit className="mr-2 size-4" />
+                {t("schools_action_edit")}
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => handleStatusToggle(school)}>
+                <Lock className="mr-2 size-4" />
+                {school.status === "active"
+                  ? t("accounts_action_deactivate")
+                  : t("accounts_action_activate")}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        ) : null,
     },
   ];
 

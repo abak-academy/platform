@@ -3,9 +3,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Calendar, Info, Plus, Trophy } from "lucide-react";
+import { Building2, Calendar, Info, MapPin, Plus, School, Trophy, Users } from "lucide-react";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { ExamModal } from "@/components/admin/ExamModal";
+import { StatCard } from "@/components/admin/StatCard";
 import { Button } from "@/components/ui/button";
 import { DataTable, TableItem } from "@/components/ui/data-table";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -22,7 +23,21 @@ import {
   ToolbarSort,
 } from "@/components/admin/ListToolbar";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useExams } from "@/lib/hooks/admin-exams";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { SchoolFilterPicker } from "@/components/SchoolFilterPicker";
+import { useCitiesByProvince, useProvinces } from "@/lib/hooks/regions";
+import {
+  useExams,
+  useExamRegistrantDiversity,
+  useExamRegistrantDiversitySummary,
+  hasRegistrantDiversityFilter,
+} from "@/lib/hooks/admin-exams";
 import { useDebouncedValue } from "@/lib/hooks/use-debounced-value";
 import { examModeLabel } from "@/lib/exam-mode";
 import { useTranslation, type I18nKey } from "@/lib/i18n";
@@ -81,6 +96,36 @@ export default function ExamPackagesPage() {
 
   const { data, isLoading, isFetching, isError, error, isPlaceholderData } = useExams(filters);
 
+  // Registrant diversity is lazy by design: it must never fire on mount or on a
+  // plain search, only once the admin sets one of these filters. One best-effort
+  // page (limit above what the list shows at once), not paired with the list cursor.
+  const [provinceFilter, setProvinceFilter] = useState("");
+  const [cityFilter, setCityFilter] = useState("");
+  const [schoolFilter, setSchoolFilter] = useState("");
+  const [examFilter, setExamFilter] = useState("");
+  const { data: provinces } = useProvinces();
+  const { data: cities } = useCitiesByProvince(provinceFilter || null);
+  const diversityFilterParams = {
+    province_id: provinceFilter || undefined,
+    city_id: cityFilter || undefined,
+    school_id: schoolFilter || undefined,
+    exam_id: examFilter || undefined,
+  };
+  const hasDiversityFilter = hasRegistrantDiversityFilter(diversityFilterParams);
+  const diversity = useExamRegistrantDiversity(
+    { q: q || undefined, limit: 100, ...diversityFilterParams },
+    hasDiversityFilter,
+  );
+  const diversityByExamId = useMemo(() => {
+    const map = new Map<string, { registration_count: number; province_count: number; city_count: number; school_count: number }>();
+    for (const item of diversity.data?.data ?? []) map.set(item.exam_id, item);
+    return map;
+  }, [diversity.data]);
+  const diversitySummary = useExamRegistrantDiversitySummary(
+    { q: q || undefined, ...diversityFilterParams },
+    hasDiversityFilter,
+  );
+
   useEffect(() => {
     // keepPreviousData: don't adopt the old query's rows and cursor while the new one loads.
     if (!data || isPlaceholderData) return;
@@ -99,10 +144,12 @@ export default function ExamPackagesPage() {
   }, []);
 
   // Filters and sorts only see loaded rows; sort is locked until every page is in.
-  const partial = !!nextCursor;
+  const partial = !!nextCursor && !hasDiversityFilter;
   const clientFiltered = !!phase || !!product;
   const shown = useMemo(() => {
-    const rows = items.filter(
+    // Once a diversity filter is active the table narrows to the exams it matched.
+    const loaded = hasDiversityFilter && diversity.data ? items.filter((e) => diversityByExamId.has(e.id)) : items;
+    const rows = loaded.filter(
       (e) =>
         (!phase || phaseOf(e, now) === phase) &&
         (!product || (product === "on") === !!e.has_published_product)
@@ -115,7 +162,7 @@ export default function ExamPackagesPage() {
       if (Number.isNaN(x) || Number.isNaN(y)) return Number.isNaN(x) ? (Number.isNaN(y) ? 0 : 1) : -1;
       return (x - y) * dir;
     });
-  }, [items, phase, product, sort, now]);
+  }, [items, phase, product, sort, now, hasDiversityFilter, diversity.data, diversityByExamId]);
 
   const phaseOptions = (["upcoming", "open", "ended", "none"] as const).map((v) => ({
     value: v,
@@ -148,6 +195,70 @@ export default function ExamPackagesPage() {
           ) : undefined
         }
       />
+
+      <div className="flex flex-wrap items-center gap-2" data-testid="exam-list-diversity-filters">
+        <Select
+          value={provinceFilter || "__all__"}
+          onValueChange={(v) => {
+            setProvinceFilter(v === "__all__" ? "" : v);
+            setCityFilter("");
+          }}
+        >
+          <SelectTrigger className="h-9 w-[180px] text-xs" aria-label={t("exam_roster_filter_province")}>
+            <SelectValue placeholder={t("exam_roster_filter_province")} />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="__all__">{t("exam_roster_filter_province")}</SelectItem>
+            {(provinces ?? []).map((province) => (
+              <SelectItem key={province.id} value={province.id}>{province.name}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <Select
+          value={cityFilter || "__all__"}
+          onValueChange={(v) => setCityFilter(v === "__all__" ? "" : v)}
+          disabled={!provinceFilter}
+        >
+          <SelectTrigger className="h-9 w-[180px] text-xs" aria-label={t("exam_roster_filter_city")}>
+            <SelectValue placeholder={t("exam_roster_filter_city")} />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="__all__">{t("exam_roster_filter_city")}</SelectItem>
+            {(cities ?? []).map((city) => (
+              <SelectItem key={city.id} value={city.id}>{city.name}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <SchoolFilterPicker
+          value={schoolFilter}
+          onChange={setSchoolFilter}
+          label={t("exam_roster_filter_school")}
+          allLabel={t("exam_roster_filter_school")}
+          compact
+          className="w-[200px]"
+        />
+        <Select
+          value={examFilter || "__all__"}
+          onValueChange={(v) => setExamFilter(v === "__all__" ? "" : v)}
+        >
+          <SelectTrigger className="h-9 w-[220px] text-xs" aria-label={t("exam_packages_filter_exam")}>
+            <SelectValue placeholder={t("exam_packages_filter_exam")} />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="__all__">{t("exam_packages_filter_exam")}</SelectItem>
+            {items.map((exam) => (
+              <SelectItem key={exam.id} value={exam.id}>{exam.title}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-4" data-testid="exam-list-diversity-summary">
+        <StatCard label={t("exam_roster_stat_total")} value={String(diversitySummary.data?.registration_count ?? 0)} icon={Users} />
+        <StatCard label={t("exam_roster_stat_provinces")} value={String(diversitySummary.data?.province_count ?? 0)} icon={MapPin} accent="secondary" />
+        <StatCard label={t("exam_roster_stat_cities")} value={String(diversitySummary.data?.city_count ?? 0)} icon={Building2} accent="tertiary" />
+        <StatCard label={t("exam_roster_stat_schools")} value={String(diversitySummary.data?.school_count ?? 0)} icon={School} accent="secondary" />
+      </div>
 
       <div className="md-card-flush">
           <div className="flex flex-wrap items-center gap-2.5 border-b border-line px-4 py-3.5">
@@ -225,7 +336,7 @@ export default function ExamPackagesPage() {
               partial && clientFiltered ? (
                 <EmptyState
                   icon={Calendar}
-                  title={t("exam_packages_empty")}
+                  title={hasDiversityFilter ? t("exam_packages_empty_filtered") : t("exam_packages_empty")}
                   text={t("filter_empty_loaded")}
                   action={
                     <Button variant="outline" onClick={() => setCursor(nextCursor)} disabled={isFetching}>
@@ -234,7 +345,7 @@ export default function ExamPackagesPage() {
                   }
                 />
               ) : (
-                <EmptyState icon={Calendar} title={t("exam_packages_empty")} />
+                <EmptyState icon={Calendar} title={hasDiversityFilter ? t("exam_packages_empty_filtered") : t("exam_packages_empty")} />
               )
             }
             columns={[
@@ -262,6 +373,20 @@ export default function ExamPackagesPage() {
                               : plural(t, "exam_admin_list_sessions_started", exam.session_count)}
                           </>
                         )}
+                        {hasDiversityFilter &&
+                          (diversityByExamId.get(exam.id)?.registration_count ?? 0) > 0 && (
+                            <span className="mt-1 flex flex-wrap gap-1" data-testid="exam-row-diversity">
+                              <span className="rounded-full bg-info-bg px-2 py-0.5 text-[11px] font-semibold text-info">
+                                {diversityByExamId.get(exam.id)!.province_count} {t("exam_roster_stat_provinces")}
+                              </span>
+                              <span className="rounded-full bg-violet-bg px-2 py-0.5 text-[11px] font-semibold text-violet">
+                                {diversityByExamId.get(exam.id)!.city_count} {t("exam_roster_stat_cities")}
+                              </span>
+                              <span className="rounded-full bg-success-bg px-2 py-0.5 text-[11px] font-semibold text-success">
+                                {diversityByExamId.get(exam.id)!.school_count} {t("exam_roster_stat_schools")}
+                              </span>
+                            </span>
+                          )}
                       </>
                     }
                   />

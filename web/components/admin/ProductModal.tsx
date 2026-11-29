@@ -20,8 +20,9 @@ import { usePresignUpload } from "@/lib/hooks/students";
 import { toast } from "sonner";
 import { ApiError, fileUrl } from "@/lib/api";
 import { ProductSpecsEditor } from "@/components/admin/ProductSpecsEditor";
+import { AgreementCheckboxEditor } from "@/components/admin/AgreementCheckboxEditor";
 import { PartnerAccessSection, usePartnerAccessDraft } from "@/components/admin/PartnerAccessSection";
-import type { EventStage, Product, ProductType, ProductStatus, ProductSpec, ProductRelation, AdminCreateProductInput, AdminUpdateProductInput } from "@/lib/types";
+import type { EventStage, Product, ProductType, ProductStatus, ProductSpec, ProductAgreementCheckbox, ProductRelation, AdminCreateProductInput, AdminUpdateProductInput } from "@/lib/types";
 import { hasCapability, useResolvedRole } from "@/lib/hooks/use-capability";
 import { useAdminProduct, useUpdateProductRelations } from "@/lib/hooks/admin-products";
 import { useTranslation } from "@/lib/i18n";
@@ -102,6 +103,7 @@ export function ProductModal({ open, onOpenChange, product, onSubmit, isPending 
   const [stages, setStages] = useState<EventStage[]>([]);
   const [gradeMin, setGradeMin] = useState("");
   const [gradeMax, setGradeMax] = useState("");
+  const [agreementCheckboxes, setAgreementCheckboxes] = useState<ProductAgreementCheckbox[]>([]);
   const { data: courses } = useAdminCourses();
   const [examSearch, setExamSearch] = useState("");
   const examQ = useDebouncedValue(examSearch).trim();
@@ -133,6 +135,7 @@ export function ProductModal({ open, onOpenChange, product, onSubmit, isPending 
         setStages(product.stages ?? []);
         setGradeMin(product.grade_min != null ? String(product.grade_min) : "");
         setGradeMax(product.grade_max != null ? String(product.grade_max) : "");
+        setAgreementCheckboxes(product.agreement_checkboxes ?? []);
       } else {
         setName("");
         setType("");
@@ -151,6 +154,7 @@ export function ProductModal({ open, onOpenChange, product, onSubmit, isPending 
         setStages([]);
         setGradeMin("");
         setGradeMax("");
+        setAgreementCheckboxes([]);
       }
     }
   }, [open, product]);
@@ -242,6 +246,7 @@ export function ProductModal({ open, onOpenChange, product, onSubmit, isPending 
         ...(imageUrl !== "" ? { image_url: imageUrl } : {}),
         specs: specs.filter((s) => s.label.trim() !== "" && s.value.trim() !== ""),
         ...(showLevel ? levelPayload(stages, gradeMin, gradeMax) : {}),
+        agreement_checkboxes: agreementCheckboxes.filter((c) => c.title.trim() !== "" && c.body.trim() !== ""),
       };
       void saveAccessThen(() => onSubmit(input));
       return;
@@ -257,6 +262,7 @@ export function ProductModal({ open, onOpenChange, product, onSubmit, isPending 
       ...(showWeight && weight !== "" ? { weight_grams: Number(weight) } : {}),
       ...(imageUrl !== "" ? { image_url: imageUrl } : {}),
       specs: specs.filter((s) => s.label.trim() !== "" && s.value.trim() !== ""),
+      agreement_checkboxes: agreementCheckboxes.filter((c) => c.title.trim() !== "" && c.body.trim() !== ""),
       ...(showCourses && courseIds.length > 0 ? { course_ids: courseIds } : {}),
       ...(showExams && examIds.length > 0 ? { exam_ids: examIds } : {}),
     };
@@ -605,6 +611,8 @@ export function ProductModal({ open, onOpenChange, product, onSubmit, isPending 
             )}
 
             <ProductSpecsEditor type={type as ProductType} value={specs} onChange={setSpecs} />
+
+            <AgreementCheckboxEditor value={agreementCheckboxes} onChange={setAgreementCheckboxes} />
 
             <Section title="Deskripsi">
               <textarea

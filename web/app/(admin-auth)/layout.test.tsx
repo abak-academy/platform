@@ -4,7 +4,7 @@ import AdminAuthLayout from "./layout";
 import { useAuthStore } from "@/stores/auth";
 
 const replace = vi.fn();
-vi.mock("next/navigation", () => ({ useRouter: () => ({ replace }) }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ replace }), usePathname: () => "/admin/login" }));
 
 beforeEach(() => {
   replace.mockReset();
