@@ -133,7 +133,7 @@ export function CatalogBrowser({
     <>
       <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
         <CategoryRail value={category} onChange={onCategoryChange} counts={isLoading ? undefined : counts} />
-        <label className="flex h-[42px] w-[280px] max-w-full items-center gap-2 rounded-[var(--radius-pill)] border border-line bg-paper px-4 text-ink-600 focus-within:border-brand-600">
+        <label className="flex h-[42px] w-[280px] max-w-full items-center gap-2 rounded-[var(--radius-pill)] border border-line bg-surface px-4 text-ink-600 focus-within:border-brand-600">
           <Search className="size-4 shrink-0" aria-hidden="true" />
           <input
             value={search}

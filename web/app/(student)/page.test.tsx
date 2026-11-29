@@ -183,7 +183,7 @@ describe("DashboardPage", () => {
     const events = await screen.findByText("Event & kompetisi");
     const learn = await screen.findByText("Lanjut belajar");
     const study = await screen.findByText("Total jam belajar");
-    const shop = await screen.findByText("Dari Toko");
+    const shop = await screen.findByText("Buku, kursus & perlengkapan belajar");
     const chain = [greeting, pending, shipping, carousel, events, learn, study, shop];
     chain.slice(1).forEach((el, i) => expect(before(chain[i], el), `section ${i + 1} follows section ${i}`).toBe(true));
   });
@@ -197,7 +197,7 @@ describe("DashboardPage", () => {
   it("omits the shipping strip when no order is eligible", async () => {
     setApi({ "/orders": ok([{ ...shippedOrder, status: "completed" }]) });
     renderPage();
-    await screen.findByText("Dari Toko");
+    await screen.findByText("Buku, kursus & perlengkapan belajar");
     expect(screen.queryByText("Paketmu sedang dikirim")).not.toBeInTheDocument();
     expect(screen.queryByText("Pesananmu sedang dikemas")).not.toBeInTheDocument();
   });

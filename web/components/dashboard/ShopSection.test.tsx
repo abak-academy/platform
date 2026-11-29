@@ -19,7 +19,7 @@ function setup(products: Product[], enrolled: string[] = []) {
 describe("ShopSection", () => {
   it("renders heading, shop link, category chips and every product card", () => {
     setup([product({ id: "b1", name: "Buku Satu" }), product({ id: "m1", type: "merchandise", name: "Kaos" })]);
-    expect(screen.getByText("Dari Toko")).toBeInTheDocument();
+    expect(screen.getByText("Buku, kursus & perlengkapan belajar")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Ke toko/ })).toHaveAttribute("href", "/catalog");
     expect(screen.getByRole("link", { name: /Buku Satu/ })).toHaveAttribute("href", "/catalog/b1");
     expect(screen.getByText("Kaos")).toBeInTheDocument();
@@ -59,7 +59,7 @@ describe("ShopSection", () => {
   it("shows the skeleton while loading", () => {
     vi.mocked(useProducts).mockReturnValue({ data: undefined, isLoading: true, isError: false } as never);
     render(<ShopSection enrolledCourseIds={[]} />);
-    expect(screen.getByText("Dari Toko")).toBeInTheDocument();
+    expect(screen.getByText("Buku, kursus & perlengkapan belajar")).toBeInTheDocument();
     expect(screen.getByTestId("catalog-skeleton")).toBeInTheDocument();
   });
 

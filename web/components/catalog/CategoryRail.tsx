@@ -41,7 +41,7 @@ export function CategoryRail({ value, onChange, counts }: CategoryRailProps) {
             onClick={() => onChange(c.value)}
             className={cn(
               "type-label inline-flex h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-[var(--radius-pill)] border-[1.5px] px-4 transition-transform duration-300 hover:-translate-y-0.5",
-              active ? "border-brand-600 bg-brand-600 text-white" : "border-line bg-paper text-ink-900",
+              active ? "border-brand-600 bg-brand-600 text-white" : "border-line bg-surface text-ink-900",
             )}
           >
             <Icon className="size-4" aria-hidden="true" />
