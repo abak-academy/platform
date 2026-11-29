@@ -69,6 +69,7 @@ describe("admin navigation", () => {
       "/admin/exam/tests",
       "/admin/exam/questions",
       "/admin/school/students",
+      "/admin/system/schools",
     ]);
     expect(hrefs("admin_exam", "nav_group_store")).toEqual(["/admin/products", "/admin/courses"]);
   });
@@ -85,7 +86,7 @@ describe("admin navigation", () => {
   it("uses Beranda, Akademik, Toko for admin_store", () => {
     expect(titles("admin_store")).toEqual([undefined, "nav_group_academic", "nav_group_store"]);
     expect(NAV_CONFIG.admin_store[0].items.map((i) => i.href)).toEqual(["/admin/store"]);
-    expect(hrefs("admin_store", "nav_group_academic")).toEqual(["/admin/product-groupings", "/admin/notifications"]);
+    expect(hrefs("admin_store", "nav_group_academic")).toEqual(["/admin/product-groupings", "/admin/system/schools", "/admin/notifications"]);
     expect(hrefs("admin_store", "nav_group_store")).toEqual([
       "/admin/orders",
       "/admin/products",
@@ -127,6 +128,13 @@ describe("admin navigation", () => {
     for (const role of ADMIN_ROLES) {
       expect(titles(role)).not.toContain("nav_group_exam");
       expect(titles(role)).not.toContain("nav_group_school");
+    }
+  });
+
+  it("offers the school directory to admin_exam and admin_store, but only for create/bulk-import (no edit/deactivate)", () => {
+    for (const role of ["admin_exam", "admin_store"] as const) {
+      const hrefs = NAV_CONFIG[role].flatMap((group) => group.items.map((item) => item.href));
+      expect(hrefs).toContain("/admin/system/schools");
     }
   });
 });

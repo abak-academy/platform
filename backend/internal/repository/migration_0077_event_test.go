@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func seedPre0075Grouping(t *testing.T, pool *pgxpool.Pool, name string, createdAt time.Time) uuid.UUID {
+func seedPre0077Grouping(t *testing.T, pool *pgxpool.Pool, name string, createdAt time.Time) uuid.UUID {
 	t.Helper()
 	var id uuid.UUID
 	require.NoError(t, pool.QueryRow(context.Background(),
@@ -20,7 +20,7 @@ func seedPre0075Grouping(t *testing.T, pool *pgxpool.Pool, name string, createdA
 	return id
 }
 
-func seedPre0075Exam(t *testing.T, pool *pgxpool.Pool, title string, grouped *uuid.UUID, cardKey string) (examID, regID uuid.UUID) {
+func seedPre0077Exam(t *testing.T, pool *pgxpool.Pool, title string, grouped *uuid.UUID, cardKey string) (examID, regID uuid.UUID) {
 	t.Helper()
 	ctx := context.Background()
 	require.NoError(t, pool.QueryRow(ctx, `INSERT INTO exam (title) VALUES ($1) RETURNING id`, title).Scan(&examID))
@@ -41,24 +41,24 @@ func seedPre0075Exam(t *testing.T, pool *pgxpool.Pool, title string, grouped *uu
 	return examID, regID
 }
 
-func TestMigration0075_EventDataMigrationAndRoundTrip(t *testing.T) {
+func TestMigration0077_EventDataMigrationAndRoundTrip(t *testing.T) {
 	ctx := context.Background()
 	pool := newMigration0025Pool(t)
-	applyMigrationsUpTo(t, pool, "0074_order_participant_per_item.up.sql")
+	applyMigrationsUpTo(t, pool, "0076_order_item_agreement_snapshot.up.sql")
 
 	base := time.Date(2026, 1, 1, 8, 0, 0, 0, time.UTC)
-	sains1 := seedPre0075Grouping(t, pool, "Olimpiade Sains", base)
-	sains2 := seedPre0075Grouping(t, pool, "Olimpiade Sains", base.Add(time.Hour))
-	kangaroo := seedPre0075Grouping(t, pool, "Kangaroo Math", base.Add(2*time.Hour))
-	short := seedPre0075Grouping(t, pool, "A1", base.Add(3*time.Hour))
-	symbols := seedPre0075Grouping(t, pool, "!!!", base.Add(4*time.Hour))
-	evA := seedPre0075Grouping(t, pool, "Event", base.Add(5*time.Hour))
-	evB := seedPre0075Grouping(t, pool, "Event 2", base.Add(6*time.Hour))
-	two := seedPre0075Grouping(t, pool, "AB", base.Add(7*time.Hour))
+	sains1 := seedPre0077Grouping(t, pool, "Olimpiade Sains", base)
+	sains2 := seedPre0077Grouping(t, pool, "Olimpiade Sains", base.Add(time.Hour))
+	kangaroo := seedPre0077Grouping(t, pool, "Kangaroo Math", base.Add(2*time.Hour))
+	short := seedPre0077Grouping(t, pool, "A1", base.Add(3*time.Hour))
+	symbols := seedPre0077Grouping(t, pool, "!!!", base.Add(4*time.Hour))
+	evA := seedPre0077Grouping(t, pool, "Event", base.Add(5*time.Hour))
+	evB := seedPre0077Grouping(t, pool, "Event 2", base.Add(6*time.Hour))
+	two := seedPre0077Grouping(t, pool, "AB", base.Add(7*time.Hour))
 
-	groupedExam, groupedReg := seedPre0075Exam(t, pool, "Grouped Exam", &kangaroo, "cards/grouped.pdf")
-	_, ungroupedReg := seedPre0075Exam(t, pool, "Ungrouped Exam", nil, "cards/ungrouped.pdf")
-	_, noProductReg := seedPre0075Exam(t, pool, "Productless Exam", nil, "cards/productless.pdf")
+	groupedExam, groupedReg := seedPre0077Exam(t, pool, "Grouped Exam", &kangaroo, "cards/grouped.pdf")
+	_, ungroupedReg := seedPre0077Exam(t, pool, "Ungrouped Exam", nil, "cards/ungrouped.pdf")
+	_, noProductReg := seedPre0077Exam(t, pool, "Productless Exam", nil, "cards/productless.pdf")
 	var memberProduct uuid.UUID
 	require.NoError(t, pool.QueryRow(ctx,
 		`SELECT product_id FROM product_exam WHERE exam_id = $1`, groupedExam).Scan(&memberProduct))
@@ -67,7 +67,7 @@ func TestMigration0075_EventDataMigrationAndRoundTrip(t *testing.T) {
 	require.NoError(t, pool.QueryRow(ctx,
 		`SELECT participant_number FROM exam_registration WHERE id = $1`, groupedReg).Scan(&numberBefore))
 
-	applyMigrationFile(t, pool, "0075_event.up.sql")
+	applyMigrationFile(t, pool, "0077_event.up.sql")
 
 	slug := func(id uuid.UUID) string {
 		var s string
@@ -133,7 +133,7 @@ func TestMigration0075_EventDataMigrationAndRoundTrip(t *testing.T) {
 	require.Equal(t, "cards/ungrouped.pdf", *cardKey(ungroupedReg))
 	require.Equal(t, "cards/productless.pdf", *cardKey(noProductReg))
 
-	applyMigrationFile(t, pool, "0075_event.down.sql")
+	applyMigrationFile(t, pool, "0077_event.down.sql")
 	requireColumnExists(t, pool, "product_grouping", "slug", false)
 	requireColumnExists(t, pool, "product_grouping", "participant_prefix", false)
 	requireColumnExists(t, pool, "product", "stages", false)
@@ -146,7 +146,7 @@ func TestMigration0075_EventDataMigrationAndRoundTrip(t *testing.T) {
 	require.NoError(t, pool.QueryRow(ctx, `SELECT count(*) FROM product_grouping`).Scan(&survivors))
 	require.Equal(t, total, survivors, "down keeps the original grouping rows")
 
-	applyMigrationFile(t, pool, "0075_event.up.sql")
+	applyMigrationFile(t, pool, "0077_event.up.sql")
 	require.Equal(t, "olimpiade-sains-2", slug(sains2), "up again re-derives the same slugs")
 	requireColumnExists(t, pool, "exam_external_result", "registration_id", true)
 }

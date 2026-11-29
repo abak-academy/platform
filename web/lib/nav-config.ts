@@ -104,6 +104,7 @@ const PACKAGES: NavItem = { labelKey: "packages", href: "/admin/exam/packages", 
 const MONITOR: NavItem = { labelKey: "session_monitor", href: "/admin/exam/monitor", icon: Monitor };
 const TESTS: NavItem = { labelKey: "tests", href: "/admin/exam/tests", icon: ClipboardList };
 const QUESTIONS: NavItem = { labelKey: "question_bank", href: "/admin/exam/questions", icon: Library };
+const SCHOOLS: NavItem = { labelKey: "schools", href: "/admin/system/schools", icon: School };
 const STUDENTS: NavItem = { labelKey: "students", href: "/admin/school/students", icon: Users };
 const ANNOUNCEMENTS: NavItem = { labelKey: "nav_announcements", href: "/admin/notifications", icon: Megaphone };
 const ORDERS: NavItem = { labelKey: "admin_nav_orders", href: "/admin/orders", icon: Receipt };
@@ -119,13 +120,13 @@ const home = (href: string): NavGroup => ({
 
 export const CONTENT_MANAGER_NAV: RoleNavConfig = [
   home("/admin/store"),
-  academicItems(EVENT, ANNOUNCEMENTS),
+  academicItems(EVENT, SCHOOLS, ANNOUNCEMENTS),
   { titleKey: "nav_group_store", icon: Store, items: [ORDERS, PRODUCTS, COURSES, PROMOS] },
 ];
 
 export const ADMIN_EXAM_NAV: RoleNavConfig = [
   home("/admin/exam"),
-  academicItems(EVENT, PACKAGES, MONITOR, TESTS, QUESTIONS, STUDENTS),
+  academicItems(EVENT, PACKAGES, MONITOR, TESTS, QUESTIONS, STUDENTS, SCHOOLS),
   { titleKey: "nav_group_store", icon: Store, items: [PRODUCTS, COURSES] },
 ];
 

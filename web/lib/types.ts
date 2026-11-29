@@ -172,6 +172,14 @@ export interface ProductSpec {
   value: string;
 }
 
+// A checkout agreement row for a product. id stays stable across edits so a
+// past order's agreement_snapshot can still reference which checkbox it was.
+export interface ProductAgreementCheckbox {
+  id: string;
+  title: string;
+  body: string;
+}
+
 export interface ProductRelation {
   id: string;
   title: string;
@@ -190,6 +198,7 @@ export interface Product {
   weight_grams?: number;
   image_url?: string;
   specs?: ProductSpec[];
+  agreement_checkboxes?: ProductAgreementCheckbox[];
   available_from?: string | null;
   available_until?: string | null;
   course_ids?: string[];
@@ -314,6 +323,7 @@ export interface AdminCreateProductInput {
   weight_grams?: number;
   image_url?: string;
   specs?: ProductSpec[];
+  agreement_checkboxes?: ProductAgreementCheckbox[];
   available_from?: string | null;
   available_until?: string | null;
   course_ids?: string[];
@@ -329,6 +339,7 @@ export interface AdminUpdateProductInput {
   weight_grams?: number;
   image_url?: string;
   specs?: ProductSpec[];
+  agreement_checkboxes?: ProductAgreementCheckbox[];
   available_from?: string | null;
   available_until?: string | null;
   stages?: EventStage[];
@@ -1503,6 +1514,12 @@ export interface ExamRosterEntry {
   // token is the exam check-in credential (FR-47/FR-48, NFR-S7) — masked by
   // default in the roster UI and revealed only via an explicit per-row toggle.
   token: string;
+  // Already sent by the backend (ExamRosterEntry.SchoolName/SchoolProvinsi/
+  // SchoolKota) but unused by the UI until the registrant diversity feature's
+  // "Asal sekolah" column.
+  school_name?: string | null;
+  school_provinsi?: string | null;
+  school_kota?: string | null;
 }
 
 export interface ScoreBucket {
