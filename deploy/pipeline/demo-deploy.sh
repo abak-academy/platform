@@ -15,6 +15,14 @@ NET_TAGS="demo-run"
 # api/worker read config/env/<APP_ENV>/{config,secrets}.yaml; two secrets cannot share one mount dir, so copy both in.
 START='mkdir -p /app/config/env/demo && cp /cfg/config.yaml /sec/secrets.yaml /app/config/env/demo/ && exec'
 
+# Project-level and conditioned to demo-* secrets: secret-level setIamPolicy is not available to the deploy account.
+grant_runtime_access() {
+  local num; num="$(gcloud projects describe "$PROJECT" --format='value(projectNumber)')"
+  gcloud projects add-iam-policy-binding "$PROJECT" --role roles/secretmanager.secretAccessor \
+    --member "serviceAccount:${num}-compute@developer.gserviceaccount.com" \
+    --condition="title=demo-secrets-only,description=Read demo-* secrets only,expression=resource.name.startsWith(\"projects/${num}/secrets/demo-\")" >/dev/null
+}
+
 secrets() {
   local tmp; tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT; umask 077
   local env_file
@@ -44,8 +52,6 @@ YAML
     local name="${pair%%:*}" file="${pair#*:}"
     gcloud secrets describe "$name" --project "$PROJECT" >/dev/null 2>&1 || gcloud secrets create "$name" --project "$PROJECT" --replication-policy=automatic
     gcloud secrets versions add "$name" --project "$PROJECT" --data-file "$file"
-    gcloud secrets add-iam-policy-binding "$name" --project "$PROJECT" --role roles/secretmanager.secretAccessor \
-      --member "serviceAccount:$(gcloud projects describe "$PROJECT" --format='value(projectNumber)')-compute@developer.gserviceaccount.com" >/dev/null
   done
 }
 
@@ -71,7 +77,7 @@ deploy() {
 }
 
 case "${1:-}" in
-  secrets) secrets ;;
+  secrets) secrets; grant_runtime_access ;;
   deploy) deploy ;;
   *) echo "usage: $0 secrets | deploy" >&2; exit 2 ;;
 esac
