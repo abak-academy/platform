@@ -51,7 +51,7 @@ Decided 2026-11-26 (Panca):
 
 ## Data model
 
-Migration `0076_testimonials` (after `0075_event` from the event-series PR, which merges first; the latest on `main` is `0074`, so re-check the next free number on the branch base before creating):
+Migration `0081_testimonials` (after `0077_event` from the event-series PR, which merges first; the latest on `main` is `0074`, so re-check the next free number on the branch base before creating):
 
 ```sql
 CREATE TABLE testimonial (
@@ -146,7 +146,7 @@ Branch `feat/testimonials` from `feat/public-landing` after the event-series PR 
 
 | ID | Title | Files / scope | depends_on | Test-first step | Done-check |
 |----|-------|---------------|------------|-----------------|------------|
-| T1 | Schema + model + repository | `backend/db/migrations/0076_testimonials.{up,down}.sql`, `internal/model/testimonial.go`, `internal/repository/testimonial.go` (+ tests) | — | Repository tests against Postgres: CRUD, both CHECKs reject at SQL level (no consent, no photo), photo-less draft accepted, visible-only ordered list (fail) | migration up/down/up; repository tests green |
+| T1 | Schema + model + repository | `backend/db/migrations/0081_testimonials.{up,down}.sql`, `internal/model/testimonial.go`, `internal/repository/testimonial.go` (+ tests) | — | Repository tests against Postgres: CRUD, both CHECKs reject at SQL level (no consent, no photo), photo-less draft accepted, visible-only ordered list (fail) | migration up/down/up; repository tests green |
 | T2 | Admin service + handlers + audit | `internal/service/testimonial.go`, `internal/handler/admin_testimonials.go`, RBAC (D1), admin routes (+ tests) | T1 | Service cases of AC 2 (each missing part incl. photo, consent-off and photo-removal hide, key-prefix guard, server-set consent fields, locale/achievement limits, audit rows) and RBAC: only `super_admin` (fail) | `go test -run` both packages green |
 | T3 | Public endpoint | `handler/testimonials_public.go`, public route, flattening per `lang` (+ tests) | T1 | No drafts, no consent fields or `photo_key`, `photo_url` on every item, EN chips not falling back (fail) | tests green; `curl` on the local stack |
 | T4 | Admin web page + editor + nav | `app/(admin)/admin/testimonials/**`, `lib/hooks/testimonials.ts`, a small crop helper beside the editor, `NAV_CONFIG` Akademik › Testimoni, i18n (+ tests) | T2 | Round-trip; blocked visibility message per missing part (photo included); 5 MB and 1200 × 1500 refusals; crop to a 1200 × 1500 JPEG; upload on Save only (fail) | tests green; 390/1366 light/dark browser check including a real photo upload and its `/files/` URL |

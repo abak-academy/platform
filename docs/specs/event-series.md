@@ -93,7 +93,7 @@ Added 2026-11-26, settled 2026-11-26 (Panca):
 
 ## Data model
 
-Migration `0075_event` (latest on `main` and `feat/public-landing` is `0074`; re-check before creating). It **alters** `product_grouping` and creates the schedule table; the competition-result tables arrive in `0080` (§ Competition results).
+Migration `0077_event` (latest on `main` and `feat/public-landing` is `0074`; re-check before creating). It **alters** `product_grouping` and creates the schedule table; the competition-result tables arrive in `0080` (§ Competition results).
 
 ```sql
 ALTER TABLE product_grouping
@@ -372,7 +372,7 @@ Branch `feat/event-series` from `feat/public-landing` after PR 1 merges; one PR 
 
 | ID | Title | Files / scope | depends_on | Test-first step | Done-check |
 |----|-------|---------------|------------|-----------------|------------|
-| T1 | Migration + model + repository | `backend/db/migrations/0075_event.{up,down}.sql` (incl. `participant_prefix` + derivation + card-cache clear), `internal/model/product_grouping.go` + product level fields, `internal/repository/product_grouping.go`, `product.go` (+ tests) | — | Repository tests against Postgres: data migration on pre-seeded groupings (slug uniqueness, empty-slug case, members kept, derived prefix incl. collision → NULL, `participant_number` unchanged, grouped exams' `card_key` cleared), new-field CRUD, schedule replace in one tx, visible-requires-published and visible-requires-prefix CHECKs, prefix format + UNIQUE, level CHECKs (fail) | migration up/down/up on fresh DB and a prod-shaped fixture; repository tests green |
+| T1 | Migration + model + repository | `backend/db/migrations/0077_event.{up,down}.sql` (incl. `participant_prefix` + derivation + card-cache clear), `internal/model/product_grouping.go` + product level fields, `internal/repository/product_grouping.go`, `product.go` (+ tests) | — | Repository tests against Postgres: data migration on pre-seeded groupings (slug uniqueness, empty-slug case, members kept, derived prefix incl. collision → NULL, `participant_number` unchanged, grouped exams' `card_key` cleared), new-field CRUD, schedule replace in one tx, visible-requires-published and visible-requires-prefix CHECKs, prefix format + UNIQUE, level CHECKs (fail) | migration up/down/up on fresh DB and a prod-shaped fixture; repository tests green |
 | T2 | Admin service + handlers | `internal/service/product_grouping.go`, `internal/handler/product_grouping.go`, product PATCH level fields, RBAC (D2), prefix validation + card-cache clear on prefix/membership change (+ tests) | T1 | AC 3 and AC 6 cases; RBAC per role; prefix 422/409; cache cleared on prefix change, membership PUT, and product `exam_ids` change; existing grouping tests still green (fail) | `go test -run` both packages green |
 | T3 | Public endpoints + phase | `service/event_series_public.go` (phase + open-edition rules), `handler/event_series_public.go`, public routes (+ tests) | T1 | AC 4 table; no hidden event / no counts; `lang` cases (fail) | tests green; `curl` both endpoints on the local stack |
 | T4 | Generic admin ListToolbar (D5 = a) | new `web/components/admin/ListToolbar.tsx` (+ test) per `admin-list-toolbar.md` | — | `admin-list-toolbar.md` AC 2 cases (fail) | tests green |
