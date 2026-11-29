@@ -59,16 +59,16 @@ deploy() {
   : "${TAG:?commit SHA the images were built from}"
   local common=(--project "$PROJECT" --region "$REGION" --network "$NETWORK" --subnet "$SUBNET" --network-tags "$NET_TAGS" --vpc-egress private-ranges-only)
   [ -z "${RUN_SA:-}" ] || common+=(--service-account "$RUN_SA")
-  local mounts=(--set-secrets "/cfg/config.yaml=demo-config:latest,/sec/secrets.yaml=demo-secrets:latest" --set-env-vars APP_ENV=demo)
+  local mounts=(--set-secrets "/cfg/config.yaml=demo-config:latest,/sec/secrets.yaml=demo-secrets:latest")
 
   # TODO: uncertain — startup-probe flag syntax and a 300s window for first-boot migrations are untested, verify on first run
-  gcloud run deploy demo-api --image "${REGISTRY}/api:${TAG}" "${common[@]}" "${mounts[@]}" \
+  gcloud run deploy demo-api --image "${REGISTRY}/api:${TAG}" "${common[@]}" "${mounts[@]}" --set-env-vars APP_ENV=demo \
     --port 8080 --min-instances 1 --max-instances 2 --allow-unauthenticated \
     --startup-probe "tcpSocket.port=8080,periodSeconds=10,failureThreshold=30,timeoutSeconds=5" \
     --command sh --args "-c,${START} /app/api"
 
   # The worker only serves metrics; point that at $PORT so Cloud Run sees a listener, and keep CPU on for its poll loop.
-  gcloud run deploy demo-worker --image "${REGISTRY}/worker:${TAG}" "${common[@]}" "${mounts[@]}" --update-env-vars METRICS_ADDR=:8080 \
+  gcloud run deploy demo-worker --image "${REGISTRY}/worker:${TAG}" "${common[@]}" "${mounts[@]}" --set-env-vars APP_ENV=demo,METRICS_ADDR=:8080 \
     --port 8080 --min-instances 1 --max-instances 1 --no-cpu-throttling --no-allow-unauthenticated \
     --command sh --args "-c,${START} /app/worker"
 
