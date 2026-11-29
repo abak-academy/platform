@@ -24,7 +24,7 @@ grant_runtime_access() {
 }
 
 secrets() {
-  local tmp; tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT; umask 077
+  local tmp; tmp="$(mktemp -d)"; trap "rm -rf '$tmp'" EXIT; umask 077
   local env_file
   env_file="$(gcloud compute ssh "$VM" --zone "$VM_ZONE" --tunnel-through-iap --quiet --project "$PROJECT" --command 'sudo cat /opt/demo/.env' 2>/dev/null)"
   local pg redis; pg="$(sed -n 's/^PG_PASSWORD=//p' <<<"$env_file")"; redis="$(sed -n 's/^REDIS_PASSWORD=//p' <<<"$env_file")"
