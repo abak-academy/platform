@@ -1,6 +1,7 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect } from "react";
 import { authFetch } from "@/lib/api";
 
 export type ReviewStatus = "published" | "hidden";
@@ -61,4 +62,30 @@ export function useSetProductReviewStatus() {
       }),
     onSuccess: () => qc.invalidateQueries({ queryKey: adminProductReviewsKeys.all }),
   });
+}
+
+export interface ReviewProductOption {
+  id: string;
+  name: string;
+}
+
+// Fetches only the chosen type's products, and nothing until a type is chosen.
+export function useProductsOfType(type: string) {
+  const query = useInfiniteQuery({
+    queryKey: ["admin", "product-reviews", "products", type],
+    enabled: type !== "",
+    initialPageParam: "",
+    queryFn: ({ pageParam }) => {
+      const sp = new URLSearchParams({ type });
+      if (pageParam) sp.set("cursor", pageParam);
+      return authFetch<{ data: { id: string; name: string }[] | null; next_cursor?: string }>(`/admin/products?${sp}`);
+    },
+    getNextPageParam: (last) => last.next_cursor || undefined,
+  });
+  const { hasNextPage, isFetchingNextPage, fetchNextPage } = query;
+  useEffect(() => {
+    if (hasNextPage && !isFetchingNextPage) fetchNextPage();
+  }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
+  const data: ReviewProductOption[] = (type ? (query.data?.pages ?? []) : []).flatMap((pg) => (pg.data ?? []).map((p) => ({ id: p.id, name: p.name })));
+  return { data, isLoading: query.isLoading };
 }

@@ -18,6 +18,9 @@ export interface ListToolbarFilter {
   key: string;
   label: string;
   options: { value: string; label: string }[];
+  /** For a filter that depends on another one: shown but inert until then. */
+  disabled?: boolean;
+  placeholder?: string;
 }
 
 export interface ListToolbarProps {
@@ -249,7 +252,7 @@ export function ListToolbar({ value, onChange, filters, sorts, count, unit, vari
               <div className="flex flex-col gap-3.5">
                 <FilterGrid>
                   {filters.map((f) => (
-                    <FilterSelect key={f.key} label={f.label} value={value.filters[f.key] ?? ""} options={f.options} onChange={(v) => setFilter(f.key, v)} />
+                    <FilterSelect key={f.key} label={f.label} value={value.filters[f.key] ?? ""} options={f.options} disabled={f.disabled} placeholder={f.placeholder} onChange={(v) => setFilter(f.key, v)} />
                   ))}
                 </FilterGrid>
                 <FilterPanelFooter onReset={clearAll} showLabel={t("list_toolbar_show_n").replace("{n}", String(count))} />

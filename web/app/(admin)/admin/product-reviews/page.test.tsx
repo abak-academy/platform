@@ -32,7 +32,10 @@ beforeEach(() => {
   calls = [];
   vi.spyOn(api, "authFetch").mockImplementation((async (path: string, init?: RequestInit) => {
     calls.push({ path, init });
-    if (path.startsWith("/admin/products")) return { data: products };
+    if (path.startsWith("/admin/products")) {
+      const type = new URLSearchParams(path.split("?")[1] ?? "").get("type");
+      return { data: products.filter((p) => !type || p.type === type) };
+    }
     if (init?.method === "PATCH") return { ...reviews[0], status: "hidden" };
     return { data: reviews, total: 2 };
   }) as typeof api.authFetch);
@@ -111,13 +114,16 @@ describe("admin product reviews", () => {
     await userEvent.click(await screen.findByRole("option", { name }));
   };
 
-  it("filters by product type inside the Filter panel and only then offers products of that type", async () => {
+  it("keeps the product filter inert until a type is chosen, then fetches and lists only that type", async () => {
     renderPage();
     await screen.findByRole("article", { name: "Ulasan Medali IKLC oleh Budi" });
     await userEvent.click(screen.getByRole("button", { name: "Filter" }));
-    expect(screen.queryByRole("combobox", { name: "Produk" })).not.toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: "Produk" })).toBeDisabled();
+    expect(calls.some((c) => c.path.startsWith("/admin/products"))).toBe(false);
 
     await pick("Jenis produk", "Medali");
+    await waitFor(() => expect(calls.some((c) => c.path === "/admin/products?type=medal")).toBe(true));
+    await waitFor(() => expect(screen.getByRole("combobox", { name: "Produk" })).toBeEnabled());
     await waitFor(() => expect(calls.some((c) => c.path === "/admin/product-reviews?product_type=medal&limit=20&offset=0")).toBe(true));
 
     await userEvent.click(screen.getByRole("combobox", { name: "Produk" }));

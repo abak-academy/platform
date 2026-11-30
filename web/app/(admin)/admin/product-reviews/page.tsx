@@ -6,13 +6,12 @@ import { ExternalLink, MessageSquareText, Package, Star } from "lucide-react";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { ListToolbar, type ListToolbarValue } from "@/components/admin/ListToolbar";
 import { Badge } from "@/components/ui/badge";
-import { useAdminProducts } from "@/lib/hooks/admin-products";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { fileUrl } from "@/lib/api";
 import { formatRupiah } from "@/lib/format";
-import { useAdminProductReviews, useSetProductReviewStatus, type AdminProductReview } from "@/lib/hooks/admin-product-reviews";
+import { useAdminProductReviews, useProductsOfType, useSetProductReviewStatus, type AdminProductReview } from "@/lib/hooks/admin-product-reviews";
 
 const PAGE_SIZE = 20;
 const TYPE_LABEL: Record<string, string> = { book: "Buku", course: "Kursus", exam: "Ujian", merchandise: "Merchandise", medal: "Medali" };
@@ -102,18 +101,22 @@ export default function AdminProductReviewsPage() {
   const status = toolbar.filters.status;
   const type = toolbar.filters.type ?? "";
   const productId = toolbar.filters.product ?? "";
-  const { data: allProducts } = useAdminProducts();
+  const { data: typeProducts, isLoading: productsLoading } = useProductsOfType(type);
   const { data, isLoading, isError, error } = useAdminProductReviews({ status, q, product_type: type, product_id: productId, limit: PAGE_SIZE, offset });
-  // The product list only appears once a type is chosen and is narrowed to it, which keeps the dropdown short.
-  const filters = useMemo(() => {
-    const base = [
+  const filters = useMemo(
+    () => [
       FILTERS[0],
       { key: "type", label: "Jenis produk", options: TYPE_OPTIONS.map((t) => ({ value: t, label: TYPE_LABEL[t] })) },
-    ];
-    if (!type) return base;
-    const options = (allProducts ?? []).filter((p) => p.type === type).map((p) => ({ value: p.id, label: p.name }));
-    return [...base, { key: "product", label: "Produk", options }];
-  }, [type, allProducts]);
+      {
+        key: "product",
+        label: "Produk",
+        disabled: !type,
+        placeholder: !type ? "Pilih jenis dulu" : productsLoading ? "Memuat..." : undefined,
+        options: typeProducts.map((p) => ({ value: p.id, label: p.name })),
+      },
+    ],
+    [type, typeProducts, productsLoading],
+  );
   const setStatus = useSetProductReviewStatus();
   const rows = data?.data ?? [];
   const total = data?.total ?? 0;
