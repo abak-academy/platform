@@ -29,7 +29,7 @@ function Shelf({ title, text, products, priority }: { title: string; text?: stri
 export function EtalaseShelves({ etalase, products, embedded }: { etalase: ProductGrouping[]; products: Product[]; embedded: boolean }) {
   const { t } = useTranslation();
   const shelves = etalase
-    .map((e) => ({ e, items: products.filter((p) => p.grouping_id === e.id) }))
+    .map((e) => ({ e, items: products.filter((p) => p.grouping_id === e.id).sort((a, b) => (a.grouping_order ?? 0) - (b.grouping_order ?? 0)) }))
     .filter((s) => s.items.length > 0);
   const shelved = new Set(shelves.flatMap((s) => s.items.map((p) => p.id)));
   const rest = products.filter((p) => !shelved.has(p.id));
