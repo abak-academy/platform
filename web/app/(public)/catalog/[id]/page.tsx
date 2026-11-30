@@ -3,10 +3,11 @@
 import { use, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { AlertCircle, ArrowLeft, Award, Book, ShoppingCart, PlayCircle, ClipboardList, Minus, Plus, Package } from "lucide-react";
+import { AlertCircle, ChevronRight, ShoppingCart, Minus, Plus } from "lucide-react";
 import { toast } from "sonner";
 
-import { useProduct } from "@/lib/hooks/products";
+import { useProduct, useProducts } from "@/lib/hooks/products";
+import { useEtalase } from "@/lib/hooks/product-groupings";
 import { useAddToCart, useCart } from "@/lib/hooks/orders";
 import { useProfile } from "@/lib/hooks/students";
 import { useCartStore } from "@/stores/cart";
@@ -19,30 +20,21 @@ import { digitalConflictMessage } from "@/lib/digital-conflict";
 import { missingExamBiodataFields, type ExamBiodataField } from "@/lib/profile";
 import type { ProductType } from "@/lib/types";
 import { isDigitalType, isPhysicalType } from "@/lib/shipping";
+import { levelText } from "@/lib/student-home";
 
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { ProductSpecTable } from "@/components/catalog/ProductSpecTable";
+import { ProductCard, TONES, TYPE_META as CARD_META, toneFor } from "@/components/catalog/ProductCard";
 
-const TYPE_META: Record<
-  ProductType,
-  { labelKey: string; tone: string; bg: string; Icon: typeof Book }
-> = {
-  book: { labelKey: "product_type_book", tone: "text-warn", bg: "bg-warn-bg", Icon: Book },
-  course: { labelKey: "product_type_course", tone: "text-success", bg: "bg-success-bg", Icon: PlayCircle },
-  exam: { labelKey: "product_type_exam", tone: "text-info", bg: "bg-info-bg", Icon: ClipboardList },
-  merchandise: { labelKey: "product_type_merchandise", tone: "text-warn", bg: "bg-warn-bg", Icon: Package },
-  medal: { labelKey: "product_type_medal", tone: "text-warn", bg: "bg-warn-bg", Icon: Award },
-};
-
-const COVER_GRADIENT: Record<ProductType, string> = {
-  book: "linear-gradient(135deg, #fbf1e2 0%, #f6e6cf 100%)",
-  course: "linear-gradient(135deg, #e5f5ec 0%, #d4eede 100%)",
-  exam: "linear-gradient(135deg, #e7eefb 0%, #d3e2f8 100%)",
-  merchandise: "linear-gradient(135deg, #efeafc 0%, #e2d8f8 100%)",
-  medal: "linear-gradient(135deg, #fff3cd 0%, #ffe69c 100%)",
+const TYPE_LABEL_KEY: Record<ProductType, string> = {
+  book: "product_type_book",
+  course: "product_type_course",
+  exam: "product_type_exam",
+  merchandise: "product_type_merchandise",
+  medal: "product_type_medal",
 };
 
 export default function ProductDetailPage({
@@ -61,6 +53,7 @@ export default function ProductDetailPage({
   const { data: profile } = useProfile({ enabled: !!token, redirectOn401: false });
   const bumpBadge = useCartStore((s) => s.setCount);
   const [qty, setQty] = useState(1);
+  const etalaseList = useEtalase().data;
 
   if (isLoading) return <DetailSkeleton />;
 
@@ -77,9 +70,12 @@ export default function ProductDetailPage({
     );
   }
 
-  const meta = TYPE_META[product.type];
-  const { Icon } = meta;
+  const { Icon } = CARD_META[product.type];
   const cover = fileUrl(product.image_url);
+  const shelfIndex = etalaseList?.findIndex((e) => e.id === product.grouping_id) ?? -1;
+  const shelf = shelfIndex >= 0 ? etalaseList![shelfIndex] : undefined;
+  const shelfTone = shelf ? TONES[shelfIndex % TONES.length] : toneFor(product);
+  const level = levelText(product.stages ?? [], product.grade_min ?? null, product.grade_max ?? null, t("grade"));
   const isDigital = isDigitalType(product.type);
   const isPhysical = isPhysicalType(product.type);
   const alreadyInCart = cart?.items?.some((i) => i.product_id === product.id) ?? false;
@@ -141,156 +137,173 @@ export default function ProductDetailPage({
     );
   };
 
+  const stockLow = isPhysical && (product.stock ?? 0) > 0 && (product.stock ?? 0) < 5;
+  const infoRows: { label: string; value: React.ReactNode }[] = [
+    { label: t("product_info_type"), value: t(TYPE_LABEL_KEY[product.type] as any) },
+    ...(level ? [{ label: t("product_info_level"), value: level }] : []),
+    ...(shelf ? [{ label: t("product_info_shelf"), value: shelf.name }] : []),
+    ...(isPhysical
+      ? [
+          { label: t("product_stock_label"), value: <span className={stockLow || product.stock === 0 ? "text-danger" : undefined}>{product.stock ?? 0}</span> },
+          { label: t("product_info_delivery"), value: t("product_delivery_physical") },
+        ]
+      : []),
+    ...(limitedExam ? [{ label: t("product_stock_label"), value: soldOutExam ? t("product_sold_out") : `${product.stock ?? 0}` }] : []),
+  ];
+  const stepper = "flex size-8 items-center justify-center rounded-full border border-line text-ink-600 hover:bg-paper disabled:opacity-40";
+
   return (
-    <div className="mx-auto max-w-public px-6 pt-32 pb-20">
-      <Button variant="ghost" size="sm" className="mb-4" onClick={() => router.back()}>
-        <ArrowLeft className="size-4" />
-        {t("product_back_catalog")}
-      </Button>
+    <div className="mx-auto max-w-public px-6 pt-32 pb-40 lg:pb-20">
+      <nav aria-label="Breadcrumb" className="mb-5 flex flex-wrap items-center gap-1.5 text-[13px] text-ink-600">
+        <button type="button" onClick={() => router.back()} className="font-medium text-ink-900 hover:text-brand-600">
+          {t("product_back_catalog")}
+        </button>
+        {shelf && (
+          <>
+            <ChevronRight className="size-3.5" aria-hidden />
+            <span>{shelf.name}</span>
+          </>
+        )}
+        <ChevronRight className="size-3.5" aria-hidden />
+        <span className="min-w-0 max-w-[40ch] truncate">{product.name}</span>
+      </nav>
 
-      <div className="grid grid-cols-1 gap-6 md:grid-cols-[minmax(0,1fr)_300px] md:gap-8 lg:grid-cols-[minmax(0,360px)_minmax(0,1fr)_300px]">
-        {/* Covers are portrait and merchandise shots are square, so the frame
-            contains rather than crops — the old cover band sliced the top and
-            bottom off every book. */}
-        <div className="md:col-span-2 lg:col-span-1 lg:sticky lg:top-6 lg:self-start">
-          <div
-            className="mx-auto flex aspect-square w-full max-w-sm items-center justify-center overflow-hidden rounded-lg border border-line lg:max-w-none"
-            style={cover ? undefined : { background: COVER_GRADIENT[product.type], border: 0 }}
-          >
-            {cover ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={cover} alt={product.name} className="h-full w-full object-contain" />
-            ) : (
-              <Icon className="size-16 text-white/90 drop-shadow-sm" strokeWidth={1.5} />
-            )}
-          </div>
-        </div>
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="flex min-w-0 flex-col gap-8">
+          <div className="grid grid-cols-1 gap-8 md:grid-cols-[minmax(0,380px)_minmax(0,1fr)]">
+            {/* The frame contains rather than crops: covers are portrait and
+                merchandise shots are square. */}
+            <div className="md:sticky md:top-28 md:self-start">
+              <div
+                className="relative mx-auto flex aspect-square w-full max-w-md items-center justify-center overflow-hidden rounded-2xl border border-line"
+                style={{ background: `color-mix(in srgb, ${shelfTone[1]} 12%, white)` }}
+              >
+                {cover ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={cover} alt={product.name} className="size-full object-contain p-5" />
+                ) : (
+                  <span
+                    className="flex size-28 -rotate-[8deg] items-center justify-center rounded-[34px] text-white"
+                    style={{ background: `linear-gradient(135deg, ${shelfTone[0]}, ${shelfTone[1]})`, boxShadow: `0 20px 32px -14px ${shelfTone[1]}` }}
+                  >
+                    <Icon className="size-14" strokeWidth={1.5} aria-hidden />
+                  </span>
+                )}
+              </div>
+            </div>
 
-        <div className="flex min-w-0 flex-col gap-5">
-          <div className="flex flex-col gap-2">
-            <Badge
-              variant="outline"
-              className={cn("w-fit border-transparent", meta.bg, meta.tone)}
-            >
-              {t(meta.labelKey as any)}
-            </Badge>
-            <h1 className="font-serif text-2xl font-bold leading-tight text-ink-900 md:text-3xl">
-              {product.name}
-            </h1>
-            <p className="font-serif text-3xl font-bold text-success">
-              {formatRupiah(product.price)}
-            </p>
-            {isPhysical && (
-              <p className="text-xs text-ink-600">
-                {t("product_stock_label")}: {product.stock ?? 0} · {t("product_shipped_to_address")}
-              </p>
-            )}
-            {limitedExam && (
-              <p className="text-xs text-ink-600">
-                {soldOutExam ? t("product_sold_out") : `${t("product_stock_label")}: ${product.stock ?? 0}`}
-              </p>
-            )}
+            <div className="flex min-w-0 flex-col gap-5">
+              <div className="flex flex-col gap-3">
+                <Badge variant="outline" className="w-fit border-transparent bg-brand-50 text-brand-800">
+                  {t(TYPE_LABEL_KEY[product.type] as any)}
+                </Badge>
+                <h1 className="font-[family-name:var(--font-display)] text-2xl font-bold leading-tight tracking-[-0.01em] text-ink-900 md:text-[28px]">
+                  {product.name}
+                </h1>
+                <p className="font-[family-name:var(--font-display)] text-[30px] font-extrabold leading-none text-ink-900">
+                  {formatRupiah(product.price)}
+                </p>
+              </div>
+
+              <dl className="divide-y divide-line rounded-2xl border border-line bg-surface text-[13px]">
+                {infoRows.map((r, i) => (
+                  <div key={`${r.label}-${i}`} className="grid grid-cols-[7rem_minmax(0,1fr)] gap-4 px-4 py-2.5">
+                    <dt className="text-ink-600">{r.label}</dt>
+                    <dd className="font-medium text-ink-900">{r.value}</dd>
+                  </div>
+                ))}
+              </dl>
+
+              {missingBiodata.length > 0 && (
+                <div className="rounded-xl border border-warning/30 bg-warning-bg p-3">
+                  <div className="flex items-start gap-2">
+                    <AlertCircle className="mt-0.5 size-4 shrink-0 text-warning" />
+                    <div className="text-sm">
+                      <p className="font-medium text-ink-900">{t("product_biodata_warning_heading")}</p>
+                      <p className="mt-1 text-ink-700">
+                        {t("product_biodata_warning_body").replace(
+                          "{fields}",
+                          missingBiodata.map((f) => t(biodataFieldLabelKeys[f])).join(", "),
+                        )}
+                      </p>
+                      <Link href="/profile" className="mt-2 inline-block text-sm font-semibold text-brand-600 hover:underline">
+                        {t("product_biodata_warning_link")}
+                      </Link>
+                    </div>
+                  </div>
+                </div>
+              )}
+              {isDigital && <p className="text-xs text-ink-600">{t("product_digital_single_qty")}</p>}
+            </div>
           </div>
 
           {/* Specifications sit above the description on purpose. They answer
               what a buyer checks first — pages, edition, ISBN — and used to be
               stranded below a description that can run several hundred words. */}
-          <ProductSpecTable specs={product.specs} />
+          <section aria-label={t("product_details_heading")} className="flex flex-col gap-6 rounded-2xl border border-line bg-surface p-6">
+            <h2 className="font-[family-name:var(--font-display)] text-lg font-bold text-ink-900">{t("product_details_heading")}</h2>
+            <ProductSpecTable specs={product.specs} />
+            <ProductDescription text={product.description} />
+          </section>
 
-          <ProductDescription text={product.description} />
+          {shelf && <MoreInShelf shelf={shelf} excludeId={product.id} tone={TONES[shelfIndex % TONES.length]} />}
         </div>
 
+        {/* Below lg this is a fixed purchase bar (quantity + total, then the two
+            actions); from lg it is the sticky card. One set of controls, so
+            nothing is rendered twice. */}
         <aside
           aria-labelledby="product-purchase-heading"
-          className="md:sticky md:top-6 md:self-start"
+          className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 px-4 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] backdrop-blur-[8px] lg:sticky lg:inset-auto lg:top-28 lg:z-auto lg:self-start lg:rounded-2xl lg:border lg:bg-surface lg:p-5 lg:shadow-[var(--sh-sm)]"
         >
-          <div className="rounded-lg border border-line bg-surface p-5 shadow-[var(--sh-sm)]">
-            <h2 id="product-purchase-heading" className="text-sm font-semibold text-ink-900">
-              {t("product_purchase_heading")}
-            </h2>
-            <div className="my-4 h-px bg-line" />
-            {!alreadyInCart && !isDigital && (
-              <div className="mb-4 flex items-center justify-between gap-3">
-                <span className="text-sm text-ink-600">
-                  {t("product_qty_label")}
-                  {isPhysical && (
-                    <span className="ml-2 text-xs text-ink-600">
-                      {t("product_stock_label")}: {product.stock ?? 0}
-                    </span>
-                  )}
-                </span>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    aria-label={t("product_qty_label")}
-                    onClick={() => setQty((q) => Math.max(1, q - 1))}
-                    disabled={qty <= 1}
-                    className="flex size-8 items-center justify-center rounded-full border border-line text-ink-600 hover:bg-paper disabled:opacity-40"
-                  >
-                    <Minus className="size-3.5" />
-                  </button>
-                  <span className="w-6 text-center text-sm font-semibold text-ink-900">{qty}</span>
-                  <button
-                    type="button"
-                    aria-label={t("product_qty_label")}
-                    onClick={() => setQty((q) => Math.min(maxQty, q + 1))}
-                    disabled={qty >= maxQty}
-                    className="flex size-8 items-center justify-center rounded-full border border-line text-ink-600 hover:bg-paper disabled:opacity-40"
-                  >
-                    <Plus className="size-3.5" />
-                  </button>
-                </div>
-              </div>
-            )}
-            {isDigital && (
-              <p className="mb-4 text-xs text-ink-600">{t("product_digital_single_qty")}</p>
-            )}
-            {missingBiodata.length > 0 && (
-              <div className="mb-4 rounded-md border border-warning/30 bg-warning-bg p-3">
-                <div className="flex items-start gap-2">
-                  <AlertCircle className="mt-0.5 size-4 shrink-0 text-warning" />
-                  <div className="text-sm">
-                    <p className="font-medium text-ink-900">
-                      {t("product_biodata_warning_heading")}
-                    </p>
-                    <p className="mt-1 text-ink-700">
-                      {t("product_biodata_warning_body").replace(
-                        "{fields}",
-                        missingBiodata.map((f) => t(biodataFieldLabelKeys[f])).join(", "),
-                      )}
-                    </p>
-                    <Link
-                      href="/profile"
-                      className="mt-2 inline-block text-sm font-semibold text-brand-600 hover:underline"
-                    >
-                      {t("product_biodata_warning_link")}
-                    </Link>
+          <h2 id="product-purchase-heading" className="hidden text-sm font-semibold text-ink-900 lg:block">
+            {t("product_purchase_heading")}
+          </h2>
+          <div className="my-4 hidden h-px bg-line lg:block" />
+          <div className="mx-auto flex max-w-xl flex-col gap-3 lg:max-w-none">
+            <div className="flex items-center justify-between gap-3 lg:flex-col lg:items-stretch lg:gap-4">
+              {!alreadyInCart && !isDigital && (
+                <div className="flex items-center justify-between gap-3">
+                  <span className="hidden text-sm text-ink-600 lg:inline">
+                    {t("product_qty_label")}
+                    {isPhysical && (
+                      <span className="ml-2 text-xs text-ink-600">
+                        {t("product_stock_label")}: {product.stock ?? 0}
+                      </span>
+                    )}
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <button type="button" aria-label={t("product_qty_label")} onClick={() => setQty((q) => Math.max(1, q - 1))} disabled={qty <= 1} className={stepper}>
+                      <Minus className="size-3.5" />
+                    </button>
+                    <span className="w-6 text-center text-sm font-semibold text-ink-900">{qty}</span>
+                    <button type="button" aria-label={t("product_qty_label")} onClick={() => setQty((q) => Math.min(maxQty, q + 1))} disabled={qty >= maxQty} className={stepper}>
+                      <Plus className="size-3.5" />
+                    </button>
                   </div>
                 </div>
+              )}
+              {/* The stepper goes to 10, so what the buyer owes stopped being
+                  obvious the moment it left 1. */}
+              <div className="flex items-baseline gap-2 lg:justify-between">
+                <span className="text-sm text-ink-600">{t("product_subtotal")}</span>
+                <span className="text-lg font-bold tabular-nums text-ink-900">{formatRupiah(product.price * (isDigital ? 1 : qty))}</span>
               </div>
-            )}
-            {/* The stepper goes to 10, so what the buyer owes stopped being
-                obvious the moment it left 1. */}
-            <div className="mb-4 flex items-baseline justify-between">
-              <span className="text-sm text-ink-600">{t("product_subtotal")}</span>
-              <span className="text-lg font-bold tabular-nums text-ink-900">
-                {formatRupiah(product.price * (isDigital ? 1 : qty))}
-              </span>
             </div>
-            <div className="flex flex-col gap-3">
+            <div className="grid grid-cols-2 gap-2 lg:grid-cols-1 lg:gap-3">
               <Button
                 size="lg"
-                className="w-full"
+                className="w-full px-3 text-[13px] lg:px-6 lg:text-base"
                 disabled={addToCart.isPending || (soldOutExam && !alreadyInCart)}
                 onClick={() => alreadyInCart ? router.push("/cart") : handleAdd()}
               >
-                <ShoppingCart className="size-4" />
+                <ShoppingCart className="hidden size-4 lg:block" />
                 {alreadyInCart ? t("product_view_cart") : t("product_add_cart")}
               </Button>
               <Button
                 size="lg"
                 variant="secondary"
-                className="w-full"
+                className="w-full px-3 text-[13px] lg:px-6 lg:text-base"
                 disabled={addToCart.isPending || soldOutExam}
                 onClick={() => handleAdd(() => router.push("/cart"))}
               >
@@ -301,6 +314,28 @@ export default function ProductDetailPage({
         </aside>
       </div>
     </div>
+  );
+}
+
+function MoreInShelf({ shelf, excludeId, tone }: { shelf: { id: string; name: string }; excludeId: string; tone: (typeof TONES)[number] }) {
+  const { t } = useTranslation();
+  const { data } = useProducts(undefined, shelf.id);
+  const items = (data ?? []).filter((p) => p.id !== excludeId && p.type !== "exam").slice(0, 5);
+  if (items.length === 0) return null;
+  return (
+    <section aria-label={t("product_more_in_shelf").replace("{name}", shelf.name)} className="flex flex-col gap-4">
+      <header className="flex items-baseline justify-between gap-3">
+        <h2 className="font-[family-name:var(--font-display)] text-lg font-bold text-ink-900">{t("product_more_in_shelf").replace("{name}", shelf.name)}</h2>
+        <Link href="/catalog" className="text-[13px] font-semibold text-brand-600 hover:underline">
+          {t("product_more_in_shelf_all")}
+        </Link>
+      </header>
+      <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-5">
+        {items.map((p) => (
+          <ProductCard key={p.id} product={p} tone={tone} />
+        ))}
+      </div>
+    </section>
   );
 }
 
@@ -343,7 +378,7 @@ function ProductDescription({ text }: { text?: string | null }) {
         {clampable && !expanded && (
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-paper to-transparent"
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-surface to-transparent"
           />
         )}
       </div>
@@ -363,18 +398,18 @@ function ProductDescription({ text }: { text?: string | null }) {
 function DetailSkeleton() {
   return (
     <div className="mx-auto max-w-public px-6 pt-32 pb-20">
-      <Skeleton className="mb-4 h-8 w-24" />
-      <div className="grid grid-cols-1 gap-6 md:grid-cols-[minmax(0,1fr)_300px] md:gap-8 lg:grid-cols-[minmax(0,360px)_minmax(0,1fr)_300px]">
-        <div className="md:col-span-2 lg:col-span-1">
-          <Skeleton className="mx-auto aspect-square w-full max-w-sm rounded-lg lg:max-w-none" />
+      <Skeleton className="mb-5 h-5 w-64" />
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="grid grid-cols-1 gap-8 md:grid-cols-[minmax(0,380px)_minmax(0,1fr)]">
+          <Skeleton className="mx-auto aspect-square w-full max-w-md rounded-2xl" />
+          <div className="flex flex-col gap-3">
+            <Skeleton className="h-6 w-24" />
+            <Skeleton className="h-8 w-2/3" />
+            <Skeleton className="h-9 w-44" />
+            <Skeleton className="h-32 w-full rounded-2xl" />
+          </div>
         </div>
-        <div className="flex flex-col gap-3">
-          <Skeleton className="h-6 w-2/3" />
-          <Skeleton className="h-8 w-40" />
-          <Skeleton className="h-4 w-full" />
-          <Skeleton className="h-4 w-5/6" />
-        </div>
-        <Skeleton className="h-56 w-full rounded-lg" />
+        <Skeleton className="hidden h-60 w-full rounded-2xl lg:block" />
       </div>
     </div>
   );

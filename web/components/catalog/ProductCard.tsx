@@ -30,7 +30,7 @@ export const TONES: CardTone[] = [
 ];
 const GOLD: CardTone = ["#f5c868", "#e3a131"];
 
-function toneFor(product: Product): CardTone {
+export function toneFor(product: Product): CardTone {
   if (product.type === "medal") return GOLD;
   let h = 0;
   for (const ch of product.id) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
