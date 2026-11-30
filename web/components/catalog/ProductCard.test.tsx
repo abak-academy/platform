@@ -36,18 +36,28 @@ describe("ProductCard", () => {
     expect(img.src).toContain("https://cdn.example.com/tote.png");
   });
 
-  it("falls back to a gradient placeholder that fills the same 3:4 box when there is no image", () => {
+  it("falls back to a tilted gradient icon tile on a tinted cover when there is no image", () => {
     render(
       <ProductCard product={{ id: "medal-fallback", type: "medal", name: "Medali", price: 10000 }} />,
     );
 
     expect(screen.queryByAltText("Medali")).toBeNull();
-    const box = screen.getByTestId("product-cover");
-    expect(box.style.background).toContain("linear-gradient");
-    expect(box.className).toContain("aspect-[3/4]");
+    expect(screen.getByTestId("product-cover").style.background).toContain("color-mix");
+    expect(screen.getByTestId("product-tile").style.background).toContain("linear-gradient");
   });
 
-  it("shows only the type badge, name and price — no description", () => {
+  it("shows the level eyebrow and the stock line, flagging low and sold-out stock", () => {
+    const base = { id: "b1", type: "book" as const, name: "Buku Sakti", price: 159000, stages: ["SMA" as const], grade_min: 10, grade_max: 12 };
+    const { rerender } = render(<ProductCard product={{ ...base, stock: 42 }} />);
+    expect(screen.getByText("SMA · Kelas 10–12")).toBeTruthy();
+    expect(screen.getByText("Stok 42")).toBeTruthy();
+    rerender(<ProductCard product={{ ...base, stock: 3 }} />);
+    expect(screen.getByText("Sisa 3")).toBeTruthy();
+    rerender(<ProductCard product={{ ...base, stock: 0 }} />);
+    expect(screen.getByText("Stok habis")).toBeTruthy();
+  });
+
+  it("shows the type badge, name and price, never the description", () => {
     render(
       <ProductCard
         product={{
