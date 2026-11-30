@@ -128,6 +128,10 @@ func mapServiceError(c echo.Context, err error) error {
 		status, apiErr = http.StatusConflict, APIError{Code: "grouping_prefix_taken", Message: err.Error()}
 	case errors.Is(err, repository.ErrGroupingSlugTaken):
 		status, apiErr = http.StatusConflict, APIError{Code: "grouping_slug_taken", Message: err.Error()}
+	case errors.Is(err, service.ErrReviewNotPurchased):
+		status, apiErr = http.StatusForbidden, APIError{Code: "review_not_purchased", Message: err.Error()}
+	case errors.Is(err, service.ErrReviewNotFound):
+		status, apiErr = http.StatusNotFound, APIError{Code: "review_not_found", Message: err.Error()}
 	case errors.Is(err, service.ErrValidation):
 		status, apiErr = http.StatusUnprocessableEntity, APIError{Code: "validation_failed", Message: err.Error()}
 	case errors.Is(err, service.ErrInvalidPromo):

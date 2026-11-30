@@ -71,14 +71,14 @@ describe("CatalogPage", () => {
     expect(document.querySelector("[data-tilt] [data-tilt]")).toBeNull();
   });
 
-  it("reserves layout while loading: 8 cards with the same grid and 3:4 cover as the loaded grid", () => {
+  it("reserves layout while loading: 10 cards with the same 5-column grid and square cover as the loaded grid", () => {
     vi.mocked(useProducts).mockReturnValue({ data: undefined, isLoading: true, isError: false } as never);
     render(<CatalogPage />);
     const sk = screen.getByTestId("catalog-skeleton");
-    expect(sk.children).toHaveLength(8);
+    expect(sk.children).toHaveLength(10);
     expect(sk.className).toContain("grid-cols-2");
-    expect(sk.className).toContain("lg:grid-cols-4");
-    expect(sk.querySelector(".aspect-\\[3\\/4\\]")).not.toBeNull();
+    expect(sk.className).toContain("lg:grid-cols-5");
+    expect(sk.querySelector(".aspect-square")).not.toBeNull();
   });
 
   it("loads only the first row of cover images eagerly", () => {
@@ -168,11 +168,41 @@ describe("CatalogPage suspense shell", () => {
     expect(names.map((n) => ["Emas", "Perak", "Perunggu"].findIndex((x) => n?.includes(x)))).toEqual([0, 1, 2]);
   });
 
-  it("falls back to the flat grid when a category filter is active", () => {
-    query = "type=book";
+  it("keeps the shelves inside a category filter and leaves other types out", () => {
+    query = "type=medal";
     etalase = [{ id: "s1", name: "Medali IKLC", kind: "etalase", status: "published", display_order: 1 }];
+    vi.mocked(useProducts).mockReturnValue({
+      data: [
+        { ...product("m1", "medal", "Medali IKLC Emas"), grouping_id: "s1" },
+        product("m2", "medal", "Medali Lepas"),
+        product("b1", "book", "Buku Latihan"),
+      ],
+      isLoading: false,
+      isError: false,
+    } as never);
     render(<CatalogPage />);
-    expect(screen.queryByRole("region", { name: "Medali IKLC" })).not.toBeInTheDocument();
-    expect(screen.getByText("Buku Latihan")).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Medali IKLC" })).toHaveTextContent("Medali IKLC Emas");
+    expect(screen.getByRole("region", { name: "Produk lainnya" })).toHaveTextContent("Medali Lepas");
+    expect(screen.queryByText("Buku Latihan")).not.toBeInTheDocument();
+  });
+
+  it("offers a legend (desktop) and a jump bar (mobile) to each shelf when there are several", () => {
+    etalase = [
+      { id: "s1", name: "Medali IKLC", kind: "etalase", status: "published", display_order: 1 },
+      { id: "s2", name: "Medali INYSIA", kind: "etalase", status: "published", display_order: 2 },
+    ];
+    vi.mocked(useProducts).mockReturnValue({
+      data: [{ ...product("m1", "medal", "IKLC Emas"), grouping_id: "s1" }, { ...product("m2", "medal", "INYSIA Emas"), grouping_id: "s2" }],
+      isLoading: false,
+      isError: false,
+    } as never);
+    render(<CatalogPage />);
+    const navs = screen.getAllByRole("navigation", { name: "Etalase" });
+    expect(navs).toHaveLength(2);
+    for (const nav of navs) {
+      expect(nav).toHaveTextContent("Medali IKLC");
+      expect(nav).toHaveTextContent("Medali INYSIA");
+    }
+    expect(screen.getByRole("button", { name: "Geser ke kiri" })).toBeDisabled();
   });
 });

@@ -346,6 +346,11 @@ var (
 	ErrProductGroupingNotFound = errors.New("product grouping not found")
 )
 
+var (
+	ErrReviewNotPurchased = errors.New("only buyers of this product can review it")
+	ErrReviewNotFound     = errors.New("review not found")
+)
+
 // --- from store.go ---
 var (
 	ErrForbidden              = errors.New("forbidden")

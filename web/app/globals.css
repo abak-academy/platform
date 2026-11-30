@@ -580,3 +580,29 @@ section.pm-reveal.pm-done .pm-kid.pm-tilting { transform: perspective(900px) rot
 #pm-swarm { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 60; image-rendering: pixelated; }
 @media (prefers-reduced-motion: reduce), (pointer: coarse) { #pm-swarm { display: none; } }
 /* ---- end public motion ---- */
+
+@keyframes shipDrive {
+  0% { left: 0; opacity: 0; }
+  12% { opacity: 1; }
+  88% { opacity: 1; }
+  100% { left: calc(100% - 20px); opacity: 0; }
+}
+@keyframes shipRise {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes shipPing {
+  0% { box-shadow: 0 0 0 0 rgba(194, 78, 38, 0.5); }
+  100% { box-shadow: 0 0 0 8px rgba(194, 78, 38, 0); }
+}
+.ship-drive { animation: shipDrive 1.5s ease-in-out infinite; }
+.ship-rise { animation: shipRise 0.35s ease-out both; }
+.ship-ping { animation: shipPing 1.4s ease-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .ship-drive, .ship-rise, .ship-ping { animation: none; }
+  .ship-drive { left: 45%; opacity: 1; }
+}
+
+@media (max-width: 767px) {
+  body.has-purchase-bar { padding-bottom: 8.5rem; }
+}

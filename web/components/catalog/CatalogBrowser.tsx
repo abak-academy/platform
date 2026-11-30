@@ -15,7 +15,7 @@ import { EtalaseShelves } from "@/components/catalog/EtalaseShelves";
 import type { Product } from "@/lib/types";
 
 const PRIORITY_CARDS = 4;
-const SKELETON_CARDS = 8;
+const SKELETON_CARDS = 10;
 export const CATEGORIES: CatalogCategory[] = [
   "book",
   "course",
@@ -66,7 +66,7 @@ function CatalogGrid({
   return (
     <div
       data-reveal-grid
-      className="grid grid-cols-2 gap-[18px] md:grid-cols-3 lg:grid-cols-4"
+      className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-5"
     >
       {products.map((p, i) => (
         <div key={p.id} data-tilt className="h-full rounded-lg">
@@ -81,14 +81,14 @@ export function CatalogSkeleton() {
   return (
     <div
       data-testid="catalog-skeleton"
-      className="grid grid-cols-2 gap-[18px] md:grid-cols-3 lg:grid-cols-4"
+      className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-5"
     >
       {Array.from({ length: SKELETON_CARDS }).map((_, i) => (
         <div
           key={i}
           className="flex flex-col overflow-hidden rounded-lg border border-line bg-surface"
         >
-          <Skeleton className="aspect-[3/4] rounded-none" />
+          <Skeleton className="aspect-square rounded-none" />
           <div className="flex flex-col gap-1 p-3">
             <Skeleton className="h-10 w-3/4" />
             <Skeleton className="mt-2 h-6 w-1/3" />
@@ -131,7 +131,7 @@ export function CatalogBrowser({
   }, [shop, category, search]);
 
   const isFiltered = category !== "all" || search.trim() !== "";
-  const showShelves = !isFiltered && (etalase.data ?? []).some((e) => filtered?.some((p) => p.grouping_id === e.id));
+  const showShelves = (etalase.data ?? []).some((e) => filtered?.some((p) => p.grouping_id === e.id));
 
   return (
     <>

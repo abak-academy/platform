@@ -137,10 +137,31 @@ func productListFilterForRole(filter repository.ProductFilter, role string) repo
 }
 
 func (s *Service) ListProducts(ctx context.Context, filter repository.ProductFilter, role string) ([]model.Product, string, error) {
-	return s.storeRepo.ListProducts(ctx, productListFilterForRole(filter, role))
+	products, next, err := s.storeRepo.ListProducts(ctx, productListFilterForRole(filter, role))
+	if err != nil {
+		return nil, "", err
+	}
+	if role == RoleStudent || role == "" {
+		if err := s.enrichProducts(ctx, products); err != nil {
+			return nil, "", err
+		}
+	}
+	return products, next, nil
 }
 
 func (s *Service) GetProduct(ctx context.Context, id string, role string) (model.Product, error) {
+	p, err := s.getProduct(ctx, id, role)
+	if err != nil || (role != RoleStudent && role != "") {
+		return p, err
+	}
+	one := []model.Product{p}
+	if err := s.enrichProducts(ctx, one); err != nil {
+		return model.Product{}, err
+	}
+	return one[0], nil
+}
+
+func (s *Service) getProduct(ctx context.Context, id string, role string) (model.Product, error) {
 	p, err := s.storeRepo.GetProductByID(ctx, id)
 	if err != nil {
 		if errors.Is(err, repository.ErrNotFound) {

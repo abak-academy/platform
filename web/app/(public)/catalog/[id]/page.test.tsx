@@ -24,6 +24,13 @@ const BASE_PRODUCT = {
 
 let product: Record<string, unknown>;
 
+vi.mock("@/lib/hooks/shipping", () => ({
+  useShippingQuote: () => ({ mutate: vi.fn(), reset: vi.fn(), data: undefined, isError: false, isPending: false }),
+}));
+
+let shelfProducts: Record<string, unknown>[] = [];
+let etalase: Record<string, unknown>[] = [];
+
 vi.mock("@/lib/hooks/products", () => ({
   useProduct: () => ({
     data: product,
@@ -32,6 +39,17 @@ vi.mock("@/lib/hooks/products", () => ({
     error: null,
     refetch: vi.fn(),
   }),
+  useProducts: () => ({ data: shelfProducts }),
+}));
+
+vi.mock("@/lib/hooks/product-reviews", () => ({
+  useProductReviews: () => ({ data: undefined, isSuccess: false, hasNextPage: false }),
+  useMyReview: () => ({ data: undefined }),
+  useSaveMyReview: () => ({ mutate: vi.fn(), isPending: false }),
+}));
+
+vi.mock("@/lib/hooks/product-groupings", () => ({
+  useEtalase: () => ({ data: etalase }),
 }));
 
 const { addToCartMutate, toastError, toastSuccess, toastMessage, cartItems, auth, authedHookArgs } = vi.hoisted(() => ({
@@ -91,14 +109,59 @@ beforeEach(() => {
   useGuestCart.setState({ lines: [] });
   product = { ...BASE_PRODUCT };
   profile = undefined;
+  shelfProducts = [];
+  etalase = [];
 });
 
 describe("ProductDetailPage", () => {
+  it("shows rating and sold meta only above their thresholds", async () => {
+    await renderPage({ rating_count: 23, rating_avg: 4.8, sold_count: 1250 });
+    const link = screen.getByRole("link", { name: /4,8/ });
+    expect(link).toHaveAttribute("href", "#ulasan");
+    expect(link).toHaveTextContent("(23 ulasan)");
+    expect(screen.getByText("Terjual 1,2 rb")).toBeInTheDocument();
+    expect(document.getElementById("ulasan")).not.toBeNull();
+  });
+
+  it("hides the meta line for no ratings and a low sold count", async () => {
+    await renderPage({ rating_count: 0, rating_avg: 0, sold_count: 9 });
+    expect(screen.queryByText(/ulasan\)/)).toBeNull();
+    expect(screen.queryByText(/Terjual/)).toBeNull();
+  });
+
+  it("shows the exact sold count from 10", async () => {
+    await renderPage({ sold_count: 10 });
+    expect(screen.getByText("Terjual 10")).toBeInTheDocument();
+  });
+
   it("shows stock and delivery information for medals", async () => {
     await renderPage();
 
-    expect(await screen.findAllByText(/stok: 12/i)).toHaveLength(2);
+    expect((await screen.findByText("Stok", { selector: "dt" })).nextElementSibling).toHaveTextContent("12");
     expect(screen.getByText(/dikirim ke alamat/i)).toBeInTheDocument();
+  });
+
+  it("names the etalase in the breadcrumb and lists its other products", async () => {
+    etalase = [{ id: "s1", name: "Medali IKLC", kind: "etalase", status: "published", display_order: 0 }];
+    shelfProducts = [
+      { ...BASE_PRODUCT, id: "medal-1" },
+      { id: "medal-2", type: "medal", name: "Medali Perak", price: 40000, stock: 5, grouping_id: "s1" },
+      { id: "exam-9", type: "exam", name: "Ujian Hidden", price: 0, grouping_id: "s1" },
+    ];
+    await renderPage({ grouping_id: "s1" });
+
+    expect(within(screen.getByRole("navigation", { name: "Breadcrumb" })).getByText("Medali IKLC")).toBeInTheDocument();
+    const more = screen.getByRole("region", { name: "Lainnya di Medali IKLC" });
+    expect(more).toHaveTextContent("Medali Perak");
+    expect(more).not.toHaveTextContent("Ujian Hidden");
+    expect(more).not.toHaveTextContent("Medali Akademi");
+  });
+
+  it("shows neither a breadcrumb etalase nor a shelf for a product outside any etalase", async () => {
+    await renderPage();
+
+    expect(screen.queryByRole("region", { name: /Lainnya di/ })).not.toBeInTheDocument();
+    expect(screen.getByRole("navigation", { name: "Breadcrumb" })).toHaveTextContent(/^Toko\s*Medali Akademi$/);
   });
 
   // Going back must land on whatever /catalog URL (filters, search) the
@@ -153,7 +216,7 @@ describe("ProductDetailPage", () => {
   it("tracks the subtotal against the chosen quantity", async () => {
     await renderPage();
 
-    const panel = within(screen.getByRole("complementary", { name: /atur jumlah/i }));
+    const panel = within(screen.getByRole("region", { name: /atur jumlah/i }));
     expect(panel.getByText("Rp75.000")).toBeInTheDocument();
 
     const [, plus] = panel.getAllByRole("button", { name: /jumlah/i });
@@ -284,7 +347,7 @@ describe("ProductDetailPage", () => {
     it("shows the remaining quota for a limited exam", async () => {
       await renderPage({ id: "exam-1", type: "exam", name: "Tryout UTBK", stock: 5, stock_limited: true });
 
-      expect(screen.getByText("Stok: 5")).toBeInTheDocument();
+      expect(screen.getByText("Stok", { selector: "dt" }).nextElementSibling).toHaveTextContent("5");
       expect(screen.getByRole("button", { name: /tambah ke keranjang/i })).toBeEnabled();
     });
 
@@ -407,7 +470,7 @@ describe("guest add-to-cart", () => {
 
   it("caps the physical stepper at the visible stock", async () => {
     await renderPage({ stock: 2 });
-    const panel = within(screen.getByRole("complementary", { name: /atur jumlah/i }));
+    const panel = within(screen.getByRole("region", { name: /atur jumlah/i }));
     const [, plus] = panel.getAllByRole("button", { name: /jumlah/i });
 
     await userEvent.click(plus);
