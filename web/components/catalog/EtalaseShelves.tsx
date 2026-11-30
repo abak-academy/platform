@@ -85,7 +85,7 @@ function ShelfLegend({ shelves, active, onJump }: { shelves: ShelfData[]; active
   return (
     <nav aria-label={t("catalog_shelf_nav")} className="sticky top-28 hidden self-start lg:block">
       <p className="mb-2 px-2.5 font-mono text-[10.5px] font-semibold uppercase tracking-[.12em] text-ink-600">{t("catalog_shelf_nav")}</p>
-      <ul className="flex flex-col gap-0.5">
+      <ul className="flex flex-col divide-y divide-line border-y border-line">
         {shelves.map((s) => {
           const on = active === s.id;
           return (
@@ -95,7 +95,7 @@ function ShelfLegend({ shelves, active, onJump }: { shelves: ShelfData[]; active
                 aria-current={on ? "true" : undefined}
                 onClick={() => onJump(s.id)}
                 className={cn(
-                  "flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-[13px] transition-colors",
+                  "flex w-full items-center gap-2.5 px-2.5 py-2.5 text-left text-[13px] transition-colors",
                   on ? "bg-brand-50 font-semibold text-brand-800" : "text-ink-700 hover:bg-surface-sunken",
                 )}
               >
