@@ -38,6 +38,9 @@ func (s *Service) adminListProductGroupings(ctx context.Context, now time.Time) 
 	}
 	items := make([]GroupingListItem, 0, len(groupings))
 	for _, g := range groupings {
+		if g.Kind == model.ProductGroupingKindEtalase {
+			continue
+		}
 		sum, err := s.GroupingEventSummaryAt(ctx, g.ID, now)
 		if err != nil {
 			return nil, err
@@ -51,9 +54,51 @@ func (s *Service) adminListProductGroupings(ctx context.Context, now time.Time) 
 	return items, nil
 }
 
-// ListPublishedProductGroupings is the student-facing landing list.
-func (s *Service) ListPublishedProductGroupings(ctx context.Context) ([]model.ProductGrouping, error) {
-	return s.storeRepo.ListProductGroupings(ctx, true)
+// EtalaseListItem is a row of the admin etalase (storefront shelf) list.
+type EtalaseListItem struct {
+	model.ProductGrouping
+	ProductCount int      `json:"product_count"`
+	Covers       []string `json:"covers"`
+}
+
+func (s *Service) AdminListEtalase(ctx context.Context) ([]EtalaseListItem, error) {
+	groupings, err := s.storeRepo.ListProductGroupings(ctx, false)
+	if err != nil {
+		return nil, err
+	}
+	items := []EtalaseListItem{}
+	for _, g := range groupings {
+		if g.Kind != model.ProductGroupingKindEtalase {
+			continue
+		}
+		products, err := s.storeRepo.ListProductsByGrouping(ctx, g.ID)
+		if err != nil {
+			return nil, err
+		}
+		covers := []string{}
+		for _, p := range products {
+			if p.ImageURL != "" && len(covers) < 3 {
+				covers = append(covers, p.ImageURL)
+			}
+		}
+		items = append(items, EtalaseListItem{ProductGrouping: g, ProductCount: len(products), Covers: covers})
+	}
+	return items, nil
+}
+
+// ListPublishedProductGroupings is the student-facing list; kind "" returns every kind.
+func (s *Service) ListPublishedProductGroupings(ctx context.Context, kind string) ([]model.ProductGrouping, error) {
+	all, err := s.storeRepo.ListProductGroupings(ctx, true)
+	if err != nil || kind == "" {
+		return all, err
+	}
+	out := make([]model.ProductGrouping, 0, len(all))
+	for _, g := range all {
+		if g.Kind == kind {
+			out = append(out, g)
+		}
+	}
+	return out, nil
 }
 
 var (
@@ -250,7 +295,17 @@ func (s *Service) AdminCreateProductGrouping(ctx context.Context, g model.Produc
 	}
 	g.Status = model.ProductGroupingStatusDraft
 	g.IsVisible = false
-	derivedPrefix := g.ParticipantPrefix == nil
+	switch g.Kind {
+	case "":
+		g.Kind = model.ProductGroupingKindEvent
+	case model.ProductGroupingKindEvent, model.ProductGroupingKindEtalase:
+	default:
+		return model.ProductGrouping{}, validationf("kind must be event or etalase")
+	}
+	if g.Kind == model.ProductGroupingKindEtalase {
+		g.ParticipantPrefix = nil
+	}
+	derivedPrefix := g.ParticipantPrefix == nil && g.Kind == model.ProductGroupingKindEvent
 	if derivedPrefix {
 		basis := g.Name
 		if g.ShortName != nil {
@@ -399,6 +454,10 @@ func (s *Service) AdminUpdateProductGrouping(ctx context.Context, id string, p P
 	if err := validateGroupingFields(existing, true); err != nil {
 		return model.ProductGrouping{}, err
 	}
+	if existing.Kind == model.ProductGroupingKindEtalase &&
+		(existing.IsVisible || existing.ParticipantPrefix != nil || (p.Schedule != nil && len(*p.Schedule) > 0)) {
+		return model.ProductGrouping{}, validationf("an etalase has no landing visibility, participant prefix or schedule")
+	}
 
 	var schedule []model.ProductGroupingScheduleItem
 	if p.Schedule != nil {
@@ -508,11 +567,21 @@ func (s *Service) AdminSetGroupingProducts(ctx context.Context, groupingID strin
 	}
 	defer tx.Rollback(ctx)
 
-	if _, err := s.storeRepo.GetProductGroupingForUpdateTx(ctx, tx, groupingID); err != nil {
+	grouping, err := s.storeRepo.GetProductGroupingForUpdateTx(ctx, tx, groupingID)
+	if err != nil {
 		if errors.Is(err, repository.ErrNotFound) {
 			return model.ProductGrouping{}, nil, ErrProductGroupingNotFound
 		}
 		return model.ProductGrouping{}, nil, err
+	}
+	if grouping.Kind == model.ProductGroupingKindEtalase {
+		exams, err := s.storeRepo.CountExamProductsTx(ctx, tx, ids)
+		if err != nil {
+			return model.ProductGrouping{}, nil, err
+		}
+		if exams > 0 {
+			return model.ProductGrouping{}, nil, validationf("an etalase cannot hold exam products; put them in an event")
+		}
 	}
 	before, err := s.storeRepo.ListGroupingProductIDsTx(ctx, tx, gID)
 	if err != nil {

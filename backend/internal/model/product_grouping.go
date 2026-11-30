@@ -5,6 +5,9 @@ import "time"
 const (
 	ProductGroupingStatusDraft     = "draft"
 	ProductGroupingStatusPublished = "published"
+
+	ProductGroupingKindEvent   = "event"
+	ProductGroupingKindEtalase = "etalase"
 )
 
 type EventCategory struct {
@@ -43,6 +46,7 @@ type ProductGroupingScheduleItem struct {
 type ProductGrouping struct {
 	ID                string                    `json:"id"`
 	Name              string                    `json:"name"`
+	Kind              string                    `json:"kind"`
 	Description       string                    `json:"description"`
 	Status            string                    `json:"status"`
 	DisplayOrder      int                       `json:"display_order"`

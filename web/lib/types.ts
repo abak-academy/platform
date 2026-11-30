@@ -223,6 +223,7 @@ export type ProductGroupingStatus = "draft" | "published";
 export interface ProductGrouping {
   id: string;
   name: string;
+  kind?: "event" | "etalase";
   description?: string;
   status: ProductGroupingStatus;
   display_order: number;
@@ -279,6 +280,11 @@ export interface AdminProductGrouping extends ProductGrouping {
   next_milestone?: EventMilestone | null;
 }
 
+export interface AdminEtalase extends ProductGrouping {
+  product_count: number;
+  covers: string[];
+}
+
 export interface ProductGroupingDetail extends AdminProductGrouping {
   products: Product[];
   schedule: EventScheduleItem[] | null;
@@ -287,6 +293,7 @@ export interface ProductGroupingDetail extends AdminProductGrouping {
 
 export interface AdminCreateProductGroupingInput {
   name: string;
+  kind?: "event" | "etalase";
   description?: string;
   short_name?: string;
 }

@@ -6,6 +6,7 @@ import { useAuthStore } from "@/stores/auth";
 import type { Product } from "@/lib/types";
 
 let query = "";
+let etalase: unknown[] = [];
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: vi.fn() }),
   usePathname: () => "/catalog",
@@ -14,6 +15,7 @@ vi.mock("next/navigation", () => ({
 vi.mock("@/lib/hooks/products", () => ({ useProducts: vi.fn() }));
 vi.mock("@/lib/hooks/product-groupings", () => ({
   useProductGroupings: () => ({ data: [{ id: "g1", name: "ESOLIO", status: "published", display_order: 1 }] }),
+  useEtalase: () => ({ data: etalase }),
 }));
 const promoHook = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/hooks/orders", () => ({ useActivePromoCodes: promoHook }));
@@ -33,6 +35,7 @@ const fixture = [
 
 beforeEach(() => {
   query = "";
+  etalase = [];
   vi.mocked(useProducts).mockReset();
   vi.mocked(useProducts).mockReturnValue({ data: fixture, isLoading: false, isError: false } as never);
 });
@@ -133,5 +136,43 @@ describe("CatalogPage suspense shell", () => {
     expect(screen.getByTestId("catalog-skeleton")).toBeInTheDocument();
     expect(screen.queryByPlaceholderText(/cari/i)).not.toBeInTheDocument();
     spy.mockRestore();
+  });
+
+  it("groups products into one shelf per etalase and puts the rest under Produk lainnya", () => {
+    etalase = [{ id: "s1", name: "Medali IKLC", description: "Medali kejuaraan", kind: "etalase", status: "published", display_order: 1 }];
+    vi.mocked(useProducts).mockReturnValue({
+      data: [{ ...product("m1", "medal", "Medali IKLC Emas"), grouping_id: "s1" }, product("b1", "book", "Buku Latihan")],
+      isLoading: false,
+      isError: false,
+    } as never);
+    render(<CatalogPage />);
+    const shelf = screen.getByRole("region", { name: "Medali IKLC" });
+    expect(shelf).toHaveTextContent("Medali IKLC Emas");
+    expect(shelf).not.toHaveTextContent("Buku Latihan");
+    expect(screen.getByRole("region", { name: "Produk lainnya" })).toHaveTextContent("Buku Latihan");
+  });
+
+  it("orders a shelf by the admin-set grouping_order, not list order", () => {
+    etalase = [{ id: "s1", name: "Medali IKLC", kind: "etalase", status: "published", display_order: 1 }];
+    vi.mocked(useProducts).mockReturnValue({
+      data: [
+        { ...product("m3", "medal", "Perunggu"), grouping_id: "s1", grouping_order: 2 },
+        { ...product("m1", "medal", "Emas"), grouping_id: "s1", grouping_order: 0 },
+        { ...product("m2", "medal", "Perak"), grouping_id: "s1", grouping_order: 1 },
+      ],
+      isLoading: false,
+      isError: false,
+    } as never);
+    render(<CatalogPage />);
+    const names = [...screen.getByRole("region", { name: "Medali IKLC" }).querySelectorAll("a")].map((a) => a.textContent);
+    expect(names.map((n) => ["Emas", "Perak", "Perunggu"].findIndex((x) => n?.includes(x)))).toEqual([0, 1, 2]);
+  });
+
+  it("falls back to the flat grid when a category filter is active", () => {
+    query = "type=book";
+    etalase = [{ id: "s1", name: "Medali IKLC", kind: "etalase", status: "published", display_order: 1 }];
+    render(<CatalogPage />);
+    expect(screen.queryByRole("region", { name: "Medali IKLC" })).not.toBeInTheDocument();
+    expect(screen.getByText("Buku Latihan")).toBeInTheDocument();
   });
 });

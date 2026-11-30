@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiError, authFetch } from "@/lib/api";
 import type {
   AdminCreateProductGroupingInput,
+  AdminEtalase,
   AdminProductGrouping,
   AdminUpdateProductGroupingInput,
   AdminUpdateProductLevelInput,
@@ -22,6 +23,16 @@ export function useAdminProductGroupings() {
     queryKey: adminProductGroupingsKeys.list(),
     queryFn: async () => {
       const res = await authFetch<{ data: AdminProductGrouping[] }>("/admin/product-groupings");
+      return res.data ?? [];
+    },
+  });
+}
+
+export function useAdminEtalase() {
+  return useQuery({
+    queryKey: [...adminProductGroupingsKeys.list(), "etalase"],
+    queryFn: async () => {
+      const res = await authFetch<{ data: AdminEtalase[] }>("/admin/product-groupings?kind=etalase");
       return res.data ?? [];
     },
   });
@@ -116,6 +127,21 @@ export function useReorderProductGroupings() {
     onError: (_err, _ids, ctx) => {
       if (ctx?.previous) qc.setQueryData(adminProductGroupingsKeys.list(), ctx.previous);
     },
+    onSettled: () => {
+      qc.invalidateQueries({ queryKey: adminProductGroupingsKeys.list() });
+    },
+  });
+}
+
+// No optimistic update: the list cache key is shared with events, and the order call only names etalase ids.
+export function useReorderEtalase() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (groupingIds: string[]) =>
+      authFetch<{ message: string }>("/admin/product-groupings/order", {
+        method: "PATCH",
+        body: JSON.stringify({ grouping_ids: groupingIds }),
+      }),
     onSettled: () => {
       qc.invalidateQueries({ queryKey: adminProductGroupingsKeys.list() });
     },

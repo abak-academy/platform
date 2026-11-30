@@ -6,6 +6,7 @@ import { useProducts } from "@/lib/hooks/products";
 import type { Product } from "@/lib/types";
 
 vi.mock("@/lib/hooks/products", () => ({ useProducts: vi.fn() }));
+vi.mock("@/lib/hooks/product-groupings", () => ({ useEtalase: () => ({ data: [] }) }));
 
 const product = (over: Partial<Product>): Product => ({ id: "p", type: "book", name: "Buku", price: 50000, stock: 5, ...over });
 
