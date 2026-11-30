@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { EventStoryCard } from "./EventStoryCard";
 import { edition, event } from "./fixtures";
@@ -26,11 +26,24 @@ describe("EventStoryCard", () => {
     expect(screen.getByRole("link", { name: /Gratis/ })).toBeInTheDocument();
   });
 
-  it("caps Daftar links at two", () => {
-    const eds = ["a", "b", "c"].map((id) => edition({ product_id: id }));
+  it("with several open editions shows one Daftar button that opens an edition picker", () => {
+    const eds = [
+      edition({ product_id: "a", title: "ESOLIO SD", price: 150000 }),
+      edition({ product_id: "b", title: "ESOLIO SMP", price: 200000, stages: ["SMP"] }),
+      edition({ product_id: "c", title: "ESOLIO SMA", price: 250000, stages: ["SMA"] }),
+    ];
     render(<EventStoryCard event={event({ open_editions: eds })} />);
-    const links = screen.getAllByRole("link", { name: /^Daftar/ });
-    expect(links.map((l) => l.getAttribute("href"))).toEqual(["/catalog/a", "/catalog/b"]);
+    expect(screen.queryAllByRole("link", { name: /^Daftar/ })).toHaveLength(0);
+    fireEvent.click(screen.getByRole("button", { name: /^Daftar sekarang · mulai Rp150\.000/ }));
+    const links = within(screen.getByRole("dialog")).getAllByRole("link");
+    expect(links.map((l) => l.getAttribute("href"))).toEqual(["/catalog/a", "/catalog/b", "/catalog/c"]);
+    expect(links[1]).toHaveTextContent("Rp200.000");
+  });
+
+  it("omits 'mulai' when every edition has the same price", () => {
+    const eds = ["a", "b"].map((id) => edition({ product_id: id }));
+    render(<EventStoryCard event={event({ open_editions: eds })} />);
+    expect(screen.getByRole("button", { name: "Daftar sekarang" })).toBeInTheDocument();
   });
 
   it("renders Situs resmi only when official_url is set", () => {
