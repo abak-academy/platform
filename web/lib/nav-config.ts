@@ -110,6 +110,7 @@ const ANNOUNCEMENTS: NavItem = { labelKey: "nav_announcements", href: "/admin/no
 const ORDERS: NavItem = { labelKey: "admin_nav_orders", href: "/admin/orders", icon: Receipt };
 const PRODUCTS: NavItem = { labelKey: "admin_nav_products", href: "/admin/products", icon: Package };
 const EVENT: NavItem = { labelKey: "admin_nav_product_groupings", href: "/admin/product-groupings", icon: Trophy };
+const ETALASE: NavItem = { labelKey: "admin_nav_etalase", href: "/admin/etalase", icon: Store };
 const TESTIMONIALS: NavItem = { labelKey: "admin_nav_testimonials", href: "/admin/testimonials", icon: MessageSquare };
 const COURSES: NavItem = { labelKey: "admin_nav_courses", href: "/admin/courses", icon: BookOpen };
 const PROMOS: NavItem = { labelKey: "promos", href: "/admin/promos", icon: Tag };
@@ -121,7 +122,7 @@ const home = (href: string): NavGroup => ({
 export const CONTENT_MANAGER_NAV: RoleNavConfig = [
   home("/admin/store"),
   academicItems(EVENT, SCHOOLS, ANNOUNCEMENTS),
-  { titleKey: "nav_group_store", icon: Store, items: [ORDERS, PRODUCTS, COURSES, PROMOS] },
+  { titleKey: "nav_group_store", icon: Store, items: [ORDERS, PRODUCTS, ETALASE, COURSES, PROMOS] },
 ];
 
 export const ADMIN_EXAM_NAV: RoleNavConfig = [
@@ -154,6 +155,7 @@ const SUPER_ADMIN_NAV: RoleNavConfig = [
     items: [
       ORDERS,
       PRODUCTS,
+      ETALASE,
       COURSES,
       PROMOS,
       { labelKey: "nav_store_summary", href: "/admin/store", icon: BarChart3, exact: true },

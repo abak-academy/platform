@@ -37,6 +37,7 @@ describe("admin navigation", () => {
     expect(hrefs("super_admin", "nav_group_store")).toEqual([
       "/admin/orders",
       "/admin/products",
+      "/admin/etalase",
       "/admin/courses",
       "/admin/promos",
       "/admin/store",
@@ -90,6 +91,7 @@ describe("admin navigation", () => {
     expect(hrefs("admin_store", "nav_group_store")).toEqual([
       "/admin/orders",
       "/admin/products",
+      "/admin/etalase",
       "/admin/courses",
       "/admin/promos",
     ]);

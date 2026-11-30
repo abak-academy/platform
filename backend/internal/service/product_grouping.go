@@ -38,6 +38,9 @@ func (s *Service) adminListProductGroupings(ctx context.Context, now time.Time) 
 	}
 	items := make([]GroupingListItem, 0, len(groupings))
 	for _, g := range groupings {
+		if g.Kind == model.ProductGroupingKindEtalase {
+			continue
+		}
 		sum, err := s.GroupingEventSummaryAt(ctx, g.ID, now)
 		if err != nil {
 			return nil, err
@@ -47,6 +50,31 @@ func (s *Service) adminListProductGroupings(ctx context.Context, now time.Time) 
 			item.LogoURL = *g.LogoKey
 		}
 		items = append(items, item)
+	}
+	return items, nil
+}
+
+// EtalaseListItem is a row of the admin etalase (storefront shelf) list.
+type EtalaseListItem struct {
+	model.ProductGrouping
+	ProductCount int `json:"product_count"`
+}
+
+func (s *Service) AdminListEtalase(ctx context.Context) ([]EtalaseListItem, error) {
+	groupings, err := s.storeRepo.ListProductGroupings(ctx, false)
+	if err != nil {
+		return nil, err
+	}
+	items := []EtalaseListItem{}
+	for _, g := range groupings {
+		if g.Kind != model.ProductGroupingKindEtalase {
+			continue
+		}
+		n, err := s.storeRepo.CountGroupingProducts(ctx, g.ID)
+		if err != nil {
+			return nil, err
+		}
+		items = append(items, EtalaseListItem{ProductGrouping: g, ProductCount: n})
 	}
 	return items, nil
 }
@@ -250,7 +278,17 @@ func (s *Service) AdminCreateProductGrouping(ctx context.Context, g model.Produc
 	}
 	g.Status = model.ProductGroupingStatusDraft
 	g.IsVisible = false
-	derivedPrefix := g.ParticipantPrefix == nil
+	switch g.Kind {
+	case "":
+		g.Kind = model.ProductGroupingKindEvent
+	case model.ProductGroupingKindEvent, model.ProductGroupingKindEtalase:
+	default:
+		return model.ProductGrouping{}, validationf("kind must be event or etalase")
+	}
+	if g.Kind == model.ProductGroupingKindEtalase {
+		g.ParticipantPrefix = nil
+	}
+	derivedPrefix := g.ParticipantPrefix == nil && g.Kind == model.ProductGroupingKindEvent
 	if derivedPrefix {
 		basis := g.Name
 		if g.ShortName != nil {
@@ -398,6 +436,10 @@ func (s *Service) AdminUpdateProductGrouping(ctx context.Context, id string, p P
 	}
 	if err := validateGroupingFields(existing, true); err != nil {
 		return model.ProductGrouping{}, err
+	}
+	if existing.Kind == model.ProductGroupingKindEtalase &&
+		(existing.IsVisible || existing.ParticipantPrefix != nil || (p.Schedule != nil && len(*p.Schedule) > 0)) {
+		return model.ProductGrouping{}, validationf("an etalase has no landing visibility, participant prefix or schedule")
 	}
 
 	var schedule []model.ProductGroupingScheduleItem

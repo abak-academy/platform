@@ -17,6 +17,13 @@ func (h *Handler) ListProductGroupings(c echo.Context) error {
 }
 
 func (h *Handler) AdminListProductGroupings(c echo.Context) error {
+	if c.QueryParam("kind") == model.ProductGroupingKindEtalase {
+		items, err := h.svc.AdminListEtalase(c.Request().Context())
+		if err != nil {
+			return mapServiceError(c, err)
+		}
+		return c.JSON(http.StatusOK, map[string]any{"data": items})
+	}
 	groupings, err := h.svc.AdminListProductGroupings(c.Request().Context())
 	if err != nil {
 		return mapServiceError(c, err)
@@ -37,6 +44,7 @@ func (h *Handler) AdminCreateProductGrouping(c echo.Context) error {
 		OfficialURL       *string                         `json:"official_url"`
 		Content           map[string]model.EventNarrative `json:"content"`
 		ParticipantPrefix *string                         `json:"participant_prefix"`
+		Kind              string                          `json:"kind"`
 	}
 	if err := c.Bind(&req); err != nil {
 		return badRequest(c, "invalid request body")
@@ -44,7 +52,7 @@ func (h *Handler) AdminCreateProductGrouping(c echo.Context) error {
 	grouping, err := h.svc.AdminCreateProductGrouping(c.Request().Context(), model.ProductGrouping{
 		Name: req.Name, Description: req.Description, ShortName: req.ShortName, Scope: req.Scope, Subjects: req.Subjects,
 		Tone: req.Tone, Illustration: req.Illustration, LogoKey: req.LogoKey, OfficialURL: req.OfficialURL,
-		Content: req.Content, ParticipantPrefix: req.ParticipantPrefix,
+		Content: req.Content, ParticipantPrefix: req.ParticipantPrefix, Kind: req.Kind,
 	})
 	if err != nil {
 		return mapServiceError(c, err)

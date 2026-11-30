@@ -12,7 +12,7 @@ import (
 	"akademi-bimbel/internal/model"
 )
 
-const productGroupingColumns = `id, name, description, status, display_order, slug, short_name, scope, subjects, tone, illustration, logo_key, official_url, content, is_visible, participant_prefix, created_at, updated_at`
+const productGroupingColumns = `id, name, description, status, display_order, slug, short_name, scope, subjects, tone, illustration, logo_key, official_url, content, is_visible, participant_prefix, created_at, updated_at, kind`
 
 // ErrGroupingSlugTaken and ErrGroupingPrefixTaken are the unique violations of
 // product_grouping_slug_key and product_grouping_participant_prefix_key.
@@ -40,7 +40,7 @@ func scanProductGrouping(row interface{ Scan(dest ...any) error }, g *model.Prod
 	var content []byte
 	err := row.Scan(&g.ID, &g.Name, &description, &g.Status, &g.DisplayOrder, &g.Slug, &g.ShortName, &g.Scope,
 		&g.Subjects, &g.Tone, &g.Illustration, &g.LogoKey, &g.OfficialURL, &content, &g.IsVisible, &g.ParticipantPrefix,
-		&g.CreatedAt, &g.UpdatedAt)
+		&g.CreatedAt, &g.UpdatedAt, &g.Kind)
 	if err != nil {
 		return err
 	}
@@ -77,9 +77,10 @@ func (r *Repository) CreateProductGrouping(ctx context.Context, g *model.Product
 	if err != nil {
 		return err
 	}
+	args = append(args, g.Kind)
 	err = scanProductGrouping(r.pool.QueryRow(ctx,
-		`INSERT INTO product_grouping (name, description, status, slug, short_name, scope, subjects, tone, illustration, logo_key, official_url, content, is_visible, participant_prefix)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, COALESCE(NULLIF($8, ''), 'brand'), COALESCE(NULLIF($9, ''), 'trophy'), $10, $11, $12, $13, $14)
+		`INSERT INTO product_grouping (name, description, status, slug, short_name, scope, subjects, tone, illustration, logo_key, official_url, content, is_visible, participant_prefix, kind)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, COALESCE(NULLIF($8, ''), 'brand'), COALESCE(NULLIF($9, ''), 'trophy'), $10, $11, $12, $13, $14, COALESCE(NULLIF($15, ''), 'event'))
 		RETURNING `+productGroupingColumns,
 		args...,
 	), g)

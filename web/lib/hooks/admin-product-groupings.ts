@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiError, authFetch } from "@/lib/api";
 import type {
   AdminCreateProductGroupingInput,
+  AdminEtalase,
   AdminProductGrouping,
   AdminUpdateProductGroupingInput,
   AdminUpdateProductLevelInput,
@@ -22,6 +23,16 @@ export function useAdminProductGroupings() {
     queryKey: adminProductGroupingsKeys.list(),
     queryFn: async () => {
       const res = await authFetch<{ data: AdminProductGrouping[] }>("/admin/product-groupings");
+      return res.data ?? [];
+    },
+  });
+}
+
+export function useAdminEtalase() {
+  return useQuery({
+    queryKey: [...adminProductGroupingsKeys.list(), "etalase"],
+    queryFn: async () => {
+      const res = await authFetch<{ data: AdminEtalase[] }>("/admin/product-groupings?kind=etalase");
       return res.data ?? [];
     },
   });

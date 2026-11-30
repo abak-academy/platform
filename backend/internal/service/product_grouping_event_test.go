@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"errors"
+	"slices"
 	"strings"
 	"testing"
 
@@ -513,5 +514,37 @@ func TestValidateProductLevel(t *testing.T) {
 		if c.ok && err != nil || !c.ok && !errors.Is(err, ErrValidation) {
 			t.Errorf("%s: err = %v, want ok=%v", c.name, err, c.ok)
 		}
+	}
+}
+
+func TestEtalase_NoPrefixNotListedAsEventCannotBeVisible(t *testing.T) {
+	svc, _ := newRealDBService(t)
+	ctx := context.Background()
+
+	e, err := svc.AdminCreateProductGrouping(ctx, model.ProductGrouping{Name: "Medali " + uniqueSuffix(), Kind: model.ProductGroupingKindEtalase, ParticipantPrefix: grpStr("MEDL")})
+	if err != nil {
+		t.Fatalf("create etalase: %v", err)
+	}
+	if e.Kind != model.ProductGroupingKindEtalase || e.ParticipantPrefix != nil {
+		t.Fatalf("etalase = kind %q prefix %v, want etalase with no prefix", e.Kind, e.ParticipantPrefix)
+	}
+	events, err := svc.AdminListProductGroupings(ctx)
+	if err != nil {
+		t.Fatalf("list events: %v", err)
+	}
+	for _, it := range events {
+		if it.ID == e.ID {
+			t.Fatal("etalase appeared in the event list")
+		}
+	}
+	shelves, err := svc.AdminListEtalase(ctx)
+	if err != nil || !slices.ContainsFunc(shelves, func(it EtalaseListItem) bool { return it.ID == e.ID }) {
+		t.Fatalf("etalase missing from AdminListEtalase: %v", err)
+	}
+	if _, err := svc.AdminUpdateProductGrouping(ctx, e.ID, ProductGroupingPatch{IsVisible: grpBool(true)}); !errors.Is(err, ErrValidation) {
+		t.Fatalf("make etalase visible err = %v, want ErrValidation", err)
+	}
+	if _, err := svc.AdminCreateProductGrouping(ctx, model.ProductGrouping{Name: "x" + uniqueSuffix(), Kind: "bogus"}); !errors.Is(err, ErrValidation) {
+		t.Fatalf("bogus kind err = %v, want ErrValidation", err)
 	}
 }
