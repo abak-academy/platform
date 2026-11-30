@@ -162,7 +162,7 @@ export default function ProductDetailPage({
       : []),
   ];
   const hasDetails = (product.specs ?? []).some((sp) => sp.value.trim() !== "") || Boolean(product.description?.trim());
-  const stepper = "flex size-9 items-center justify-center rounded-full text-ink-600 hover:bg-surface-sunken disabled:opacity-35 disabled:hover:bg-transparent";
+  const stepper = "flex size-9 items-center justify-center rounded-lg text-ink-600 hover:bg-surface-sunken disabled:opacity-35 disabled:hover:bg-transparent";
 
   return (
     <div className="mx-auto max-w-public px-6 pt-32 pb-40 lg:pb-20">
@@ -272,11 +272,11 @@ export default function ProductDetailPage({
                 {/* mobile: stepper | total, then the actions; md: stepper, then
                     total, then the actions; lg: stepper, then total and both
                     actions on one row. */}
-                <div className="mx-auto grid max-w-xl grid-cols-2 items-center gap-x-3 gap-y-3 md:mx-0 md:max-w-none md:grid-cols-2 lg:grid-cols-[auto_1fr]">
+                <div className="mx-auto grid max-w-xl grid-cols-2 items-center gap-x-3 gap-y-3 md:mx-0 md:max-w-none md:grid-cols-2 lg:grid-cols-[auto_auto_1fr] lg:items-end lg:gap-x-5">
                   {!alreadyInCart && !isDigital ? (
-                    <div className="flex items-center gap-3 md:col-span-2 lg:col-span-2">
-                      <span className="hidden text-[13px] text-ink-600 md:inline">{t("product_qty_label")}</span>
-                      <div className="inline-flex items-center rounded-full border border-line bg-surface">
+                    <div className="flex items-center gap-3 md:col-span-2 lg:col-span-1 lg:flex-col lg:items-start lg:gap-1.5">
+                      <span className="hidden text-xs text-ink-600 md:inline md:text-[13px] lg:text-xs">{t("product_qty_label")}</span>
+                      <div className="inline-flex items-center rounded-xl border border-line bg-surface p-1 lg:h-11">
                         <button type="button" aria-label={t("product_qty_label")} onClick={() => setQty((q) => Math.max(1, q - 1))} disabled={qty <= 1} className={stepper}>
                           <Minus className="size-4" />
                         </button>
@@ -287,18 +287,18 @@ export default function ProductDetailPage({
                       </div>
                     </div>
                   ) : (
-                    <span className="md:col-span-2 lg:col-span-2" />
+                    <span className="md:col-span-2 lg:col-span-1" />
                   )}
                   {/* The stepper goes to 10, so what the buyer owes stopped being
                       obvious the moment it left 1. */}
-                  <div className="flex flex-col items-end leading-tight md:items-start lg:pr-2">
-                    <span className="text-xs text-ink-600 md:text-[13px]">{t("product_subtotal")}</span>
-                    <span className="text-lg font-bold tabular-nums text-ink-900 md:text-xl">{formatRupiah(product.price * (isDigital ? 1 : qty))}</span>
+                  <div className="flex flex-col items-end leading-tight md:items-start lg:gap-1.5">
+                    <span className="text-xs text-ink-600 md:text-[13px] lg:text-xs">{t("product_total")}</span>
+                    <span className="text-lg font-bold tabular-nums text-ink-900 md:text-xl lg:flex lg:h-11 lg:items-center">{formatRupiah(product.price * (isDigital ? 1 : qty))}</span>
                   </div>
-                  <div className="col-span-2 grid grid-cols-2 gap-2 md:grid-cols-1 lg:col-span-1 lg:grid-cols-2">
+                  <div className="col-span-2 grid grid-cols-2 gap-2 md:grid-cols-1 lg:col-span-1 lg:grid-cols-2 lg:gap-3">
                     <Button
-                      variant="outline"
-                      className="w-full border-brand-600 px-3 text-[13px] text-brand-700 hover:border-brand-700 hover:bg-brand-50"
+                      variant="ghost"
+                      className="h-11 w-full rounded-xl bg-brand-50 px-3 text-[13px] text-brand-700 hover:bg-brand-100"
                       disabled={addToCart.isPending || (soldOutExam && !alreadyInCart)}
                       onClick={() => alreadyInCart ? router.push("/cart") : handleAdd()}
                     >
@@ -307,7 +307,7 @@ export default function ProductDetailPage({
                     </Button>
                     <Button
                       variant="dark"
-                      className="w-full px-3 text-[13px] shadow-none hover:translate-y-0"
+                      className="h-11 w-full rounded-xl px-3 text-[13px] shadow-none hover:translate-y-0"
                       disabled={addToCart.isPending || soldOutExam}
                       onClick={() => handleAdd(() => router.push("/cart"))}
                     >
