@@ -14,7 +14,7 @@ import { useCartStore } from "@/stores/cart";
 import { useAuthStore } from "@/stores/auth";
 import { useGuestCart } from "@/stores/guest-cart";
 import { useTranslation } from "@/lib/i18n";
-import { formatRupiah } from "@/lib/format";
+import { formatRating, formatRupiah, formatSoldCount, SOLD_COUNT_MIN } from "@/lib/format";
 import { ApiError, fileUrl } from "@/lib/api";
 import { digitalConflictMessage } from "@/lib/digital-conflict";
 import { missingExamBiodataFields, type ExamBiodataField } from "@/lib/profile";
@@ -29,6 +29,8 @@ import { cn } from "@/lib/utils";
 import { ProductSpecTable } from "@/components/catalog/ProductSpecTable";
 import { ProductCard, TONES, TYPE_META as CARD_META, toneFor } from "@/components/catalog/ProductCard";
 import { ShippingEstimate } from "@/components/catalog/ShippingEstimate";
+import { RatingStars } from "@/components/catalog/RatingStars";
+import { ProductReviews } from "@/components/catalog/ProductReviews";
 
 const TYPE_LABEL_KEY: Record<ProductType, string> = {
   book: "product_type_book",
@@ -213,6 +215,18 @@ export default function ProductDetailPage({
                 <p className="font-[family-name:var(--font-display)] text-[26px] font-extrabold leading-none text-ink-900">
                   {formatRupiah(product.price)}
                 </p>
+                {((product.rating_count ?? 0) > 0 || (product.sold_count ?? 0) >= SOLD_COUNT_MIN) && (
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-ink-600">
+                    {(product.rating_count ?? 0) > 0 && (
+                      <a href="#ulasan" className="inline-flex items-center gap-1.5 hover:text-brand-600">
+                        <RatingStars value={product.rating_avg ?? 0} />
+                        <b className="font-semibold text-ink-900">{formatRating(product.rating_avg ?? 0)}</b>
+                        <span>{t("review_count").replace("{n}", String(product.rating_count))}</span>
+                      </a>
+                    )}
+                    {(product.sold_count ?? 0) >= SOLD_COUNT_MIN && <span>{t("review_sold").replace("{n}", formatSoldCount(product.sold_count!))}</span>}
+                  </div>
+                )}
               </div>
 
               <dl className="flex flex-col gap-2 border-t border-line pt-4 text-[13px]">
@@ -315,6 +329,8 @@ export default function ProductDetailPage({
               <ProductDescription text={product.description} />
             </section>
           )}
+
+          <ProductReviews productId={product.id} />
 
           {shelf && <MoreInShelf shelf={shelf} excludeId={product.id} tone={TONES[shelfIndex % TONES.length]} />}
         </div>

@@ -92,4 +92,16 @@ describe("ProductCard", () => {
     expect(img).toHaveAttribute("loading", "eager");
     expect(img).toHaveAttribute("fetchpriority", "high");
   });
+
+  it("shows rating and sold only when they pass their thresholds", () => {
+    const base = { id: "x", type: "book" as const, name: "Buku", price: 1000 };
+    const { rerender } = render(<ProductCard product={{ ...base, rating_count: 3, rating_avg: 4.8, sold_count: 120 }} />);
+    expect(screen.getByText("★ 4,8 · Terjual 120")).toBeInTheDocument();
+
+    rerender(<ProductCard product={{ ...base, rating_count: 0, rating_avg: 0, sold_count: 9 }} />);
+    expect(screen.queryByText(/★|Terjual/)).toBeNull();
+
+    rerender(<ProductCard product={{ ...base, sold_count: 2500 }} />);
+    expect(screen.getByText("Terjual 2,5 rb")).toBeInTheDocument();
+  });
 });

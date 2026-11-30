@@ -212,8 +212,44 @@ export interface Product {
   /** Exam products inside an event only. */
   phase?: EditionPhase;
   multi_event?: boolean;
+  sold_count?: number;
+  rating_avg?: number;
+  rating_count?: number;
   created_at?: string;
   updated_at?: string;
+}
+
+export interface ProductReview {
+  id: string;
+  rating: number;
+  comment: string;
+  reviewer: string;
+  created_at: string;
+}
+
+export interface ProductReviewSummary {
+  avg: number;
+  count: number;
+  /** Index 0 = 1 star ... 4 = 5 stars. */
+  distribution: number[];
+}
+
+export interface ProductReviewsResponse {
+  summary: ProductReviewSummary;
+  reviews: ProductReview[];
+  total: number;
+}
+
+export interface MyProductReview {
+  can_review: boolean;
+  review: null | {
+    id: string;
+    rating: number;
+    comment: string;
+    status: "published" | "hidden";
+    created_at: string;
+    updated_at: string;
+  };
 }
 
 export type EventStage = "SD" | "SMP" | "SMA";

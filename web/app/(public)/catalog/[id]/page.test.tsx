@@ -42,6 +42,12 @@ vi.mock("@/lib/hooks/products", () => ({
   useProducts: () => ({ data: shelfProducts }),
 }));
 
+vi.mock("@/lib/hooks/product-reviews", () => ({
+  useProductReviews: () => ({ data: undefined, isSuccess: false, hasNextPage: false }),
+  useMyReview: () => ({ data: undefined }),
+  useSaveMyReview: () => ({ mutate: vi.fn(), isPending: false }),
+}));
+
 vi.mock("@/lib/hooks/product-groupings", () => ({
   useEtalase: () => ({ data: etalase }),
 }));
@@ -108,6 +114,26 @@ beforeEach(() => {
 });
 
 describe("ProductDetailPage", () => {
+  it("shows rating and sold meta only above their thresholds", async () => {
+    await renderPage({ rating_count: 23, rating_avg: 4.8, sold_count: 1250 });
+    const link = screen.getByRole("link", { name: /4,8/ });
+    expect(link).toHaveAttribute("href", "#ulasan");
+    expect(link).toHaveTextContent("(23 ulasan)");
+    expect(screen.getByText("Terjual 1,2 rb")).toBeInTheDocument();
+    expect(document.getElementById("ulasan")).not.toBeNull();
+  });
+
+  it("hides the meta line for no ratings and a low sold count", async () => {
+    await renderPage({ rating_count: 0, rating_avg: 0, sold_count: 9 });
+    expect(screen.queryByText(/ulasan\)/)).toBeNull();
+    expect(screen.queryByText(/Terjual/)).toBeNull();
+  });
+
+  it("shows the exact sold count from 10", async () => {
+    await renderPage({ sold_count: 10 });
+    expect(screen.getByText("Terjual 10")).toBeInTheDocument();
+  });
+
   it("shows stock and delivery information for medals", async () => {
     await renderPage();
 

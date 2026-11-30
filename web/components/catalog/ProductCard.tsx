@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { ArrowRight, Award, Book, ClipboardList, Package, PlayCircle } from "lucide-react";
 import type { Product, ProductType } from "@/lib/types";
-import { formatRupiah } from "@/lib/format";
+import { formatRating, formatRupiah, formatSoldCount, SOLD_COUNT_MIN } from "@/lib/format";
 import { fileUrl } from "@/lib/api";
 import { levelText } from "@/lib/student-home";
 import { useTranslation } from "@/lib/i18n";
@@ -57,6 +57,11 @@ export function ProductCard({ product, className, priority = false, tone }: Prod
   const showStock = PHYSICAL.includes(product.type) && stock !== undefined;
   const stockText = !showStock ? "" : stock === 0 ? t("catalog_stock_out") : t(stock! < 5 ? "catalog_stock_left" : "catalog_stock").replace("{n}", String(stock));
 
+  const social = [
+    (product.rating_count ?? 0) > 0 ? `★ ${formatRating(product.rating_avg ?? 0)}` : "",
+    (product.sold_count ?? 0) >= SOLD_COUNT_MIN ? t("review_sold").replace("{n}", formatSoldCount(product.sold_count!)) : "",
+  ].filter(Boolean).join(" · ");
+
   return (
     <Link
       href={`/catalog/${product.id}`}
@@ -95,6 +100,7 @@ export function ProductCard({ product, className, priority = false, tone }: Prod
       <div className="flex flex-1 flex-col gap-1.5 p-3">
         {eyebrow && <p className="truncate font-mono text-[10px] font-semibold uppercase tracking-[.1em] text-ink-600">{eyebrow}</p>}
         <h3 className="line-clamp-2 text-[13px] font-semibold leading-snug text-ink-900">{product.name}</h3>
+        {social && <p className="text-[11.5px] text-ink-600">{social}</p>}
         <div className="mt-auto flex items-end justify-between gap-2 pt-2">
           <div className="min-w-0">
             <b className="block font-[family-name:var(--font-display)] text-[15px] font-extrabold text-ink-900">{formatRupiah(product.price)}</b>
