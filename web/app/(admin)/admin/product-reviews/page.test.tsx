@@ -13,8 +13,8 @@ beforeAll(() => {
 });
 
 const reviews: AdminProductReview[] = [
-  { id: "r1", product_id: "p1", product_name: "Medali IKLC", product_type: "medal", product_price: 150000, product_stock: 50, product_stock_limited: true, rating: 5, comment: "Bagus sekali", reviewer_name: "Budi", status: "published", created_at: "2026-11-01T03:00:00Z" },
-  { id: "r2", product_id: "p2", product_name: "Kaos KREASI", product_type: "merchandise", product_price: 65000, product_stock: 0, product_stock_limited: true, rating: 1, comment: "Kasar", reviewer_name: "Sari", status: "hidden", created_at: "2026-11-02T03:00:00Z" },
+  { id: "r1", product_id: "p1", product_name: "Medali IKLC", product_type: "medal", product_image_url: "", product_price: 150000, product_stock: 50, product_stock_limited: true, rating: 5, comment: "Bagus sekali", reviewer_name: "Budi", status: "published", created_at: "2026-11-01T03:00:00Z" },
+  { id: "r2", product_id: "p2", product_name: "Kaos KREASI", product_type: "merchandise", product_image_url: "product/p2/kaos.png", product_price: 65000, product_stock: 0, product_stock_limited: true, rating: 1, comment: "Kasar", reviewer_name: "Sari", status: "hidden", created_at: "2026-11-02T03:00:00Z" },
 ];
 
 let calls: { path: string; init?: RequestInit }[];
@@ -77,5 +77,22 @@ describe("admin product reviews", () => {
     renderPage();
     expect(await screen.findByText("Medali · Rp150.000 · Stok 50")).toBeInTheDocument();
     expect(screen.getByText("Merchandise · Rp65.000 · Stok habis")).toHaveClass("text-danger");
+  });
+
+  it("shows the product photo next to the name, or a placeholder when there is none", async () => {
+    const { container } = renderPage();
+    await screen.findByText("Medali · Rp150.000 · Stok 50");
+    const imgs = container.querySelectorAll("article img");
+    expect(imgs).toHaveLength(1);
+    expect(imgs[0].getAttribute("src")).toContain("product/p2/kaos.png");
+  });
+
+  it("splits a page into two columns of equal size, reading down each", async () => {
+    renderPage();
+    await screen.findByRole("article", { name: /Medali IKLC/ });
+    const cols = document.querySelectorAll(".lg\\:grid-cols-2 > div");
+    expect(cols).toHaveLength(2);
+    expect(cols[0].querySelectorAll("article")).toHaveLength(1);
+    expect(cols[1].querySelectorAll("article")).toHaveLength(1);
   });
 });

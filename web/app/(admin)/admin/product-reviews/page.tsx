@@ -2,13 +2,14 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
-import { ExternalLink, MessageSquareText, Star } from "lucide-react";
+import { ExternalLink, MessageSquareText, Package, Star } from "lucide-react";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { ListToolbar, type ListToolbarValue } from "@/components/admin/ListToolbar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
+import { fileUrl } from "@/lib/api";
 import { formatRupiah } from "@/lib/format";
 import { useAdminProductReviews, useSetProductReviewStatus, type AdminProductReview } from "@/lib/hooks/admin-product-reviews";
 
@@ -44,37 +45,49 @@ function ReviewRow({ review, pending, onToggle }: { review: AdminProductReview; 
   const long = review.comment.length > LONG_COMMENT;
   const info = productInfo(review);
   return (
-    <article aria-label={`Ulasan ${review.product_name} oleh ${review.reviewer_name}`} className="md-card-outlined flex flex-col gap-2 p-4 text-[13px]">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <a
-          href={`/catalog/${review.product_id}#ulasan`}
-          target="_blank"
-          rel="noreferrer"
-          className="inline-flex items-center gap-1 font-bold text-ink-900 hover:text-brand-600 hover:underline"
-        >
-          {review.product_name}
-          <ExternalLink className="size-3.5 text-ink-600" aria-hidden />
-          <span className="sr-only">(buka halaman produk di tab baru)</span>
-        </a>
-        <Stars rating={review.rating} />
-        <span className="text-ink-600">{review.reviewer_name}</span>
-        <span className="text-ink-600">{new Date(review.created_at).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" })}</span>
-        <Badge variant={published ? "mute" : "destructive"}>{published ? "Tampil" : "Disembunyikan"}</Badge>
-        <Button size="sm" variant="outline" className="ml-auto" disabled={pending} onClick={() => onToggle(review)}>
-          {published ? "Sembunyikan" : "Tampilkan"}
-        </Button>
-      </div>
-      <p className={`text-xs ${info.out ? "text-danger" : "text-ink-600"}`}>{info.text}</p>
-      {review.comment && (
-        <div>
-          <p className={`whitespace-pre-line text-ink-900 ${expanded ? "" : "line-clamp-3"}`}>{review.comment}</p>
-          {long && (
-            <button type="button" className="mt-1 text-brand-600 hover:underline" onClick={() => setExpanded((v) => !v)}>
-              {expanded ? "Ringkas" : "Selengkapnya"}
-            </button>
-          )}
+    <article aria-label={`Ulasan ${review.product_name} oleh ${review.reviewer_name}`} className="md-card-outlined flex gap-3 p-4 text-[13px]">
+      <span className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-brand-50 text-brand-600">
+        {review.product_image_url ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={fileUrl(review.product_image_url)} alt="" className="size-full object-cover" />
+        ) : (
+          <Package className="size-5" aria-hidden />
+        )}
+      </span>
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <div className="flex items-center gap-2">
+          <a
+            href={`/catalog/${review.product_id}#ulasan`}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex min-w-0 flex-1 items-center gap-1 font-bold text-ink-900 hover:text-brand-600 hover:underline"
+          >
+            <span className="truncate">{review.product_name}</span>
+            <ExternalLink className="size-3.5 shrink-0 text-ink-600" aria-hidden />
+            <span className="sr-only">(buka halaman produk di tab baru)</span>
+          </a>
+          <Badge className="shrink-0" variant={published ? "mute" : "destructive"}>{published ? "Tampil" : "Disembunyikan"}</Badge>
+          <Button size="sm" variant="outline" className="shrink-0" disabled={pending} onClick={() => onToggle(review)}>
+            {published ? "Sembunyikan" : "Tampilkan"}
+          </Button>
         </div>
-      )}
+        <p className={`text-[11px] leading-none ${info.out ? "text-danger" : "text-ink-600"}`}>{info.text}</p>
+        <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
+          <Stars rating={review.rating} />
+          <span className="font-semibold text-ink-900">{review.reviewer_name}</span>
+          <span className="text-xs text-ink-600">{new Date(review.created_at).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" })}</span>
+        </div>
+        {review.comment && (
+          <div>
+            <p className={`whitespace-pre-line text-[15px] leading-relaxed text-ink-900 ${expanded ? "" : "line-clamp-3"}`}>{review.comment}</p>
+            {long && (
+              <button type="button" className="mt-1 text-brand-600 hover:underline" onClick={() => setExpanded((v) => !v)}>
+                {expanded ? "Ringkas" : "Selengkapnya"}
+              </button>
+            )}
+          </div>
+        )}
+      </div>
     </article>
   );
 }
@@ -137,9 +150,13 @@ export default function AdminProductReviewsPage() {
           <EmptyState framed icon={MessageSquareText} title="Belum ada ulasan" text={q || status ? "Ubah pencarian atau filter." : "Ulasan pembeli akan muncul di sini."} />
         ) : (
           <>
-            <div className="flex flex-col gap-3">
-              {rows.map((r) => (
-                <ReviewRow key={r.id} review={r} pending={setStatus.isPending} onToggle={toggle} />
+            <div className="grid items-start gap-3 lg:grid-cols-2">
+              {[rows.slice(0, Math.ceil(rows.length / 2)), rows.slice(Math.ceil(rows.length / 2))].map((col, i) => (
+                <div key={i} className="flex min-w-0 flex-col gap-3">
+                  {col.map((r) => (
+                    <ReviewRow key={r.id} review={r} pending={setStatus.isPending} onToggle={toggle} />
+                  ))}
+                </div>
               ))}
             </div>
             <div className="flex items-center justify-between text-[13px] text-ink-600">

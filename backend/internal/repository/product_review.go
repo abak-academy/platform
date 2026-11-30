@@ -117,12 +117,12 @@ func (r *Repository) UpsertReview(ctx context.Context, userID, productID uuid.UU
 	return v, err
 }
 
-const adminReviewCols = `v.id::text, v.product_id::text, p.name, p.type, p.price::bigint, COALESCE(p.stock, 0), (p.stock IS NOT NULL), v.rating, v.comment, u.name, v.status, v.created_at`
+const adminReviewCols = `v.id::text, v.product_id::text, p.name, p.type, COALESCE(p.image_url, ''), p.price::bigint, COALESCE(p.stock, 0), (p.stock IS NOT NULL), v.rating, v.comment, u.name, v.status, v.created_at`
 
 const adminReviewFrom = ` FROM product_review v JOIN product p ON p.id = v.product_id JOIN users u ON u.id = v.user_id`
 
 func scanAdminReview(row interface{ Scan(dest ...any) error }, v *model.AdminReviewRow) error {
-	return row.Scan(&v.ID, &v.ProductID, &v.ProductName, &v.ProductType, &v.ProductPrice, &v.ProductStock, &v.ProductStockLimited, &v.Rating, &v.Comment, &v.ReviewerName, &v.Status, &v.CreatedAt)
+	return row.Scan(&v.ID, &v.ProductID, &v.ProductName, &v.ProductType, &v.ProductImage, &v.ProductPrice, &v.ProductStock, &v.ProductStockLimited, &v.Rating, &v.Comment, &v.ReviewerName, &v.Status, &v.CreatedAt)
 }
 
 func (r *Repository) AdminListReviews(ctx context.Context, status, q string, limit, offset int) ([]model.AdminReviewRow, int, error) {

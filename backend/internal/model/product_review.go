@@ -41,6 +41,7 @@ type AdminReviewRow struct {
 	ProductID    string `json:"product_id"`
 	ProductName  string `json:"product_name"`
 	ProductType  string `json:"product_type"`
+	ProductImage string `json:"product_image_url"`
 	ProductPrice int64  `json:"product_price"`
 	// ProductStock is meaningful only when ProductStockLimited.
 	ProductStock        int       `json:"product_stock"`
