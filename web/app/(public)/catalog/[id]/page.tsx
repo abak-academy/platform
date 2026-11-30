@@ -255,32 +255,33 @@ export default function ProductDetailPage({
                 <h2 id="product-purchase-heading" className="sr-only">
                   {t("product_purchase_heading")}
                 </h2>
-                <div className="mx-auto flex max-w-xl flex-col gap-3 md:mx-0 md:max-w-none">
-                  <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-                    {!alreadyInCart && !isDigital ? (
-                      <div className="flex items-center gap-3">
-                        <span className="hidden text-[13px] text-ink-600 md:inline">{t("product_qty_label")}</span>
-                        <div className="inline-flex items-center rounded-full border border-line bg-surface">
-                          <button type="button" aria-label={t("product_qty_label")} onClick={() => setQty((q) => Math.max(1, q - 1))} disabled={qty <= 1} className={stepper}>
-                            <Minus className="size-4" />
-                          </button>
-                          <span className="w-8 text-center text-sm font-semibold tabular-nums text-ink-900">{qty}</span>
-                          <button type="button" aria-label={t("product_qty_label")} onClick={() => setQty((q) => Math.min(maxQty, q + 1))} disabled={qty >= maxQty} className={stepper}>
-                            <Plus className="size-4" />
-                          </button>
-                        </div>
+                {/* mobile: stepper | total, then the actions; md: stepper, then
+                    total, then the actions; lg: stepper, then total and both
+                    actions on one row. */}
+                <div className="mx-auto grid max-w-xl grid-cols-2 items-center gap-x-3 gap-y-3 md:mx-0 md:max-w-none md:grid-cols-2 lg:grid-cols-[auto_1fr]">
+                  {!alreadyInCart && !isDigital ? (
+                    <div className="flex items-center gap-3 md:col-span-2 lg:col-span-2">
+                      <span className="hidden text-[13px] text-ink-600 md:inline">{t("product_qty_label")}</span>
+                      <div className="inline-flex items-center rounded-full border border-line bg-surface">
+                        <button type="button" aria-label={t("product_qty_label")} onClick={() => setQty((q) => Math.max(1, q - 1))} disabled={qty <= 1} className={stepper}>
+                          <Minus className="size-4" />
+                        </button>
+                        <span className="w-8 text-center text-sm font-semibold tabular-nums text-ink-900">{qty}</span>
+                        <button type="button" aria-label={t("product_qty_label")} onClick={() => setQty((q) => Math.min(maxQty, q + 1))} disabled={qty >= maxQty} className={stepper}>
+                          <Plus className="size-4" />
+                        </button>
                       </div>
-                    ) : (
-                      <span />
-                    )}
-                    {/* The stepper goes to 10, so what the buyer owes stopped being
-                        obvious the moment it left 1. */}
-                    <div className="flex flex-col items-end leading-tight md:flex-row md:items-baseline md:gap-3">
-                      <span className="text-xs text-ink-600 md:text-[13px]">{t("product_subtotal")}</span>
-                      <span className="text-lg font-bold tabular-nums text-ink-900">{formatRupiah(product.price * (isDigital ? 1 : qty))}</span>
                     </div>
+                  ) : (
+                    <span className="md:col-span-2 lg:col-span-2" />
+                  )}
+                  {/* The stepper goes to 10, so what the buyer owes stopped being
+                      obvious the moment it left 1. */}
+                  <div className="flex flex-col items-end leading-tight md:items-start lg:pr-2">
+                    <span className="text-xs text-ink-600 md:text-[13px]">{t("product_subtotal")}</span>
+                    <span className="text-lg font-bold tabular-nums text-ink-900 md:text-xl">{formatRupiah(product.price * (isDigital ? 1 : qty))}</span>
                   </div>
-                  <div className="grid grid-cols-2 gap-2 md:grid-cols-1 lg:grid-cols-2">
+                  <div className="col-span-2 grid grid-cols-2 gap-2 md:grid-cols-1 lg:col-span-1 lg:grid-cols-2">
                     <Button
                       variant="outline"
                       className="w-full border-brand-600 px-3 text-[13px] text-brand-700 hover:border-brand-700 hover:bg-brand-50"
