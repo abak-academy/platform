@@ -38,6 +38,7 @@ describe("admin navigation", () => {
       "/admin/orders",
       "/admin/products",
       "/admin/etalase",
+      "/admin/product-reviews",
       "/admin/courses",
       "/admin/promos",
       "/admin/store",
@@ -92,6 +93,7 @@ describe("admin navigation", () => {
       "/admin/orders",
       "/admin/products",
       "/admin/etalase",
+      "/admin/product-reviews",
       "/admin/courses",
       "/admin/promos",
     ]);

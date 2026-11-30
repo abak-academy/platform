@@ -1,0 +1,68 @@
+import { beforeAll, beforeEach, afterEach, describe, expect, it, vi } from "vitest";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import * as api from "@/lib/api";
+import type { AdminProductReview } from "@/lib/hooks/admin-product-reviews";
+import Page from "./page";
+
+vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+
+beforeAll(() => {
+  globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} };
+});
+
+const reviews: AdminProductReview[] = [
+  { id: "r1", product_id: "p1", product_name: "Medali IKLC", rating: 5, comment: "Bagus sekali", reviewer_name: "Budi", status: "published", created_at: "2026-11-01T03:00:00Z" },
+  { id: "r2", product_id: "p2", product_name: "Kaos KREASI", rating: 1, comment: "Kasar", reviewer_name: "Sari", status: "hidden", created_at: "2026-11-02T03:00:00Z" },
+];
+
+let calls: { path: string; init?: RequestInit }[];
+
+beforeEach(() => {
+  calls = [];
+  vi.spyOn(api, "authFetch").mockImplementation((async (path: string, init?: RequestInit) => {
+    calls.push({ path, init });
+    if (init?.method === "PATCH") return { ...reviews[0], status: "hidden" };
+    return { data: reviews, total: 2 };
+  }) as typeof api.authFetch);
+});
+afterEach(() => vi.restoreAllMocks());
+
+function renderPage() {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <QueryClientProvider client={qc}>
+      <Page />
+    </QueryClientProvider>,
+  );
+}
+
+describe("admin product reviews", () => {
+  it("renders rows with rating, status and the right action", async () => {
+    renderPage();
+    const row = await screen.findByRole("article", { name: "Ulasan Medali IKLC oleh Budi" });
+    expect(row).toHaveTextContent("Bagus sekali");
+    expect(row.querySelector('[aria-label="Rating 5 dari 5"]')).not.toBeNull();
+    expect(row).toHaveTextContent("Sembunyikan");
+    expect(screen.getByRole("article", { name: "Ulasan Kaos KREASI oleh Sari" })).toHaveTextContent("Tampilkan");
+    expect(calls[0].path).toBe("/admin/product-reviews?limit=20&offset=0");
+  });
+
+  it("sends the search text in the query string", async () => {
+    renderPage();
+    await screen.findByRole("article", { name: "Ulasan Medali IKLC oleh Budi" });
+    await userEvent.type(screen.getByRole("searchbox"), "kaos");
+    await waitFor(() => expect(calls.some((c) => c.path === "/admin/product-reviews?q=kaos&limit=20&offset=0")).toBe(true));
+  });
+
+  it("hides a published review with PATCH and refetches the list", async () => {
+    renderPage();
+    const row = await screen.findByRole("article", { name: "Ulasan Medali IKLC oleh Budi" });
+    const before = calls.length;
+    await userEvent.click(row.querySelector("button")!);
+    await waitFor(() => expect(calls.some((c) => c.path === "/admin/product-reviews/r1" && c.init?.method === "PATCH")).toBe(true));
+    expect(JSON.parse(calls.find((c) => c.init?.method === "PATCH")!.init!.body as string)).toEqual({ status: "hidden" });
+    await waitFor(() => expect(calls.filter((c) => !c.init?.method).length).toBeGreaterThan(before));
+  });
+});
