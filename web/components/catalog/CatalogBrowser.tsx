@@ -88,7 +88,7 @@ export function CatalogSkeleton() {
           key={i}
           className="flex flex-col overflow-hidden rounded-lg border border-line bg-surface"
         >
-          <Skeleton className="h-[150px] rounded-none" />
+          <Skeleton className="aspect-square rounded-none" />
           <div className="flex flex-col gap-1 p-3">
             <Skeleton className="h-10 w-3/4" />
             <Skeleton className="mt-2 h-6 w-1/3" />

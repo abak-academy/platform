@@ -10,7 +10,7 @@ import { useTranslation } from "@/lib/i18n";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 
-const TYPE_META: Record<ProductType, { label: string; Icon: typeof Book }> = {
+export const TYPE_META: Record<ProductType, { label: string; Icon: typeof Book }> = {
   book: { label: "Buku", Icon: Book },
   course: { label: "Kursus", Icon: PlayCircle },
   exam: { label: "Ujian", Icon: ClipboardList },
@@ -18,17 +18,19 @@ const TYPE_META: Record<ProductType, { label: string; Icon: typeof Book }> = {
   medal: { label: "Medali", Icon: Award },
 };
 
+export type CardTone = readonly [string, string];
+
 // [light, dark] pair per tone, same palette as the event art.
-const TONES = [
+export const TONES: CardTone[] = [
   ["#f59a6b", "#e2683c"],
   ["#6e7cee", "#3d4ddb"],
   ["#4cc3b2", "#1e978a"],
   ["#6fa2f2", "#2f6fde"],
   ["#ec7ea4", "#c23b6b"],
-] as const;
-const GOLD = ["#f5c868", "#e3a131"] as const;
+];
+const GOLD: CardTone = ["#f5c868", "#e3a131"];
 
-function toneFor(product: Product): readonly [string, string] {
+function toneFor(product: Product): CardTone {
   if (product.type === "medal") return GOLD;
   let h = 0;
   for (const ch of product.id) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
@@ -41,13 +43,15 @@ export interface ProductCardProps {
   product: Product;
   className?: string;
   priority?: boolean;
+  /** Overrides the id-derived tone, so a shelf's cards share its colour. */
+  tone?: CardTone;
 }
 
-export function ProductCard({ product, className, priority = false }: ProductCardProps) {
+export function ProductCard({ product, className, priority = false, tone }: ProductCardProps) {
   const { t } = useTranslation();
   const { label, Icon } = TYPE_META[product.type];
   const cover = fileUrl(product.image_url);
-  const [a, b] = toneFor(product);
+  const [a, b] = tone ?? toneFor(product);
   const eyebrow = levelText(product.stages ?? [], product.grade_min ?? null, product.grade_max ?? null, t("grade"));
   const stock = product.stock;
   const showStock = PHYSICAL.includes(product.type) && stock !== undefined;
@@ -63,7 +67,7 @@ export function ProductCard({ product, className, priority = false }: ProductCar
     >
       <div
         data-testid="product-cover"
-        className="relative flex h-[150px] items-center justify-center"
+        className="relative flex aspect-square items-center justify-center overflow-hidden"
         style={{ background: `color-mix(in srgb, ${b} 14%, white)` }}
       >
         {cover ? (
@@ -73,7 +77,7 @@ export function ProductCard({ product, className, priority = false }: ProductCar
             loading={priority ? "eager" : "lazy"}
             fetchPriority={priority ? "high" : undefined}
             decoding="async"
-            className="size-full object-contain p-2"
+            className={cn("size-full", product.type === "book" || product.type === "course" ? "object-contain p-3" : "object-cover")}
           />
         ) : (
           <span

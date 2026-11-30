@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { ProductCard } from "./ProductCard";
 
 describe("ProductCard", () => {
-  it("renders the cover as a contain-fitted image, resolving object keys and preserving absolute URLs", () => {
+  it("renders the cover as a fill-fitted image, resolving object keys and preserving absolute URLs", () => {
     const { rerender } = render(
       <ProductCard
         product={{
@@ -18,7 +18,7 @@ describe("ProductCard", () => {
 
     let img = screen.getByAltText("Kaos Akademi") as HTMLImageElement;
     expect(img.src).toContain("http://localhost:8080/api/v1/files/avatars/store/tee.png");
-    expect(img.className).toContain("object-contain");
+    expect(img.className).toContain("object-cover");
 
     rerender(
       <ProductCard
@@ -34,6 +34,11 @@ describe("ProductCard", () => {
 
     img = screen.getByAltText("Tote Akademi") as HTMLImageElement;
     expect(img.src).toContain("https://cdn.example.com/tote.png");
+  });
+
+  it("keeps portrait book covers uncropped with object-contain", () => {
+    render(<ProductCard product={{ id: "bk", type: "book", name: "Buku Cover", price: 1000, image_url: "https://cdn.example.com/b.png" }} />);
+    expect(screen.getByAltText("Buku Cover").className).toContain("object-contain");
   });
 
   it("falls back to a tilted gradient icon tile on a tinted cover when there is no image", () => {

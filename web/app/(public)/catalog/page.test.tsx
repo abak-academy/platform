@@ -71,14 +71,14 @@ describe("CatalogPage", () => {
     expect(document.querySelector("[data-tilt] [data-tilt]")).toBeNull();
   });
 
-  it("reserves layout while loading: 10 cards with the same 5-column grid and cover height as the loaded grid", () => {
+  it("reserves layout while loading: 10 cards with the same 5-column grid and square cover as the loaded grid", () => {
     vi.mocked(useProducts).mockReturnValue({ data: undefined, isLoading: true, isError: false } as never);
     render(<CatalogPage />);
     const sk = screen.getByTestId("catalog-skeleton");
     expect(sk.children).toHaveLength(10);
     expect(sk.className).toContain("grid-cols-2");
     expect(sk.className).toContain("lg:grid-cols-5");
-    expect(sk.querySelector(".h-\\[150px\\]")).not.toBeNull();
+    expect(sk.querySelector(".aspect-square")).not.toBeNull();
   });
 
   it("loads only the first row of cover images eagerly", () => {
