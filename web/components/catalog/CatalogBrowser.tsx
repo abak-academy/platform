@@ -131,7 +131,7 @@ export function CatalogBrowser({
   }, [shop, category, search]);
 
   const isFiltered = category !== "all" || search.trim() !== "";
-  const showShelves = !isFiltered && (etalase.data?.length ?? 0) > 0 && (filtered?.length ?? 0) > 0;
+  const showShelves = !isFiltered && (etalase.data ?? []).some((e) => filtered?.some((p) => p.grouping_id === e.id));
 
   return (
     <>

@@ -518,7 +518,7 @@ func TestValidateProductLevel(t *testing.T) {
 }
 
 func TestEtalase_NoPrefixNotListedAsEventCannotBeVisible(t *testing.T) {
-	svc, _ := newRealDBService(t)
+	svc, repo := newRealDBService(t)
 	ctx := context.Background()
 
 	e, err := svc.AdminCreateProductGrouping(ctx, model.ProductGrouping{Name: "Medali " + uniqueSuffix(), Kind: model.ProductGroupingKindEtalase, ParticipantPrefix: grpStr("MEDL")})
@@ -552,6 +552,17 @@ func TestEtalase_NoPrefixNotListedAsEventCannotBeVisible(t *testing.T) {
 	}
 	if _, err := svc.AdminUpdateProductGrouping(ctx, e.ID, ProductGroupingPatch{IsVisible: grpBool(true)}); !errors.Is(err, ErrValidation) {
 		t.Fatalf("make etalase visible err = %v, want ErrValidation", err)
+	}
+	if _, err := svc.AdminUpdateProductGrouping(ctx, e.ID, ProductGroupingPatch{ParticipantPrefix: grpStr("ABCD")}); !errors.Is(err, ErrValidation) {
+		t.Fatalf("give etalase a prefix err = %v, want ErrValidation", err)
+	}
+	sched := []model.ProductGroupingScheduleItem{{Label: "Babak", StartsOn: "2027-01-10"}}
+	if _, err := svc.AdminUpdateProductGrouping(ctx, e.ID, ProductGroupingPatch{Schedule: &sched}); !errors.Is(err, ErrValidation) {
+		t.Fatalf("give etalase a schedule err = %v, want ErrValidation", err)
+	}
+	examProduct, _, _ := seedEventExam(t, repo, "Ujian "+uniqueSuffix())
+	if _, _, err := svc.AdminSetGroupingProducts(ctx, e.ID, []string{examProduct}); !errors.Is(err, ErrValidation) {
+		t.Fatalf("exam product into etalase err = %v, want ErrValidation", err)
 	}
 	if _, err := svc.AdminCreateProductGrouping(ctx, model.ProductGrouping{Name: "x" + uniqueSuffix(), Kind: "bogus"}); !errors.Is(err, ErrValidation) {
 		t.Fatalf("bogus kind err = %v, want ErrValidation", err)

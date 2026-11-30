@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { ArrowDown, ArrowUp, Package, Plus, Search, X } from "lucide-react";
@@ -119,7 +120,13 @@ export default function EtalaseDetailPage() {
         </div>
       )}
 
-      {grouping && (
+      {grouping && grouping.kind !== "etalase" && (
+        <div className="rounded-lg border border-line bg-surface p-4 text-sm text-ink-700">
+          Ini event, bukan etalase. Kelola di <Link href={`/admin/product-groupings/${grouping.id}`} className="font-medium text-brand-600 underline">halaman Event</Link>.
+        </div>
+      )}
+
+      {grouping && grouping.kind === "etalase" && (
         <>
           <AdminPageHeader
             back={{ href: "/admin/etalase", label: "Etalase" }}

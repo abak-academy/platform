@@ -176,6 +176,13 @@ func (r *Repository) ListProductExamIDsTx(ctx context.Context, tx pgx.Tx, produc
 	return queryUUIDs(ctx, tx, `SELECT DISTINCT exam_id FROM product_exam WHERE product_id = ANY($1)`, productIDs)
 }
 
+// CountExamProductsTx counts the exam-type products among productIDs.
+func (r *Repository) CountExamProductsTx(ctx context.Context, tx pgx.Tx, productIDs []uuid.UUID) (int, error) {
+	var n int
+	err := tx.QueryRow(ctx, `SELECT count(*) FROM product WHERE id = ANY($1) AND type = 'exam'`, productIDs).Scan(&n)
+	return n, err
+}
+
 // ListGroupingProductIDsTx returns the grouping's current member product ids.
 func (r *Repository) ListGroupingProductIDsTx(ctx context.Context, tx pgx.Tx, groupingID uuid.UUID) ([]uuid.UUID, error) {
 	return queryUUIDs(ctx, tx, `SELECT id FROM product WHERE grouping_id = $1`, groupingID)

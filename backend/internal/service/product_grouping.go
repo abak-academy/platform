@@ -567,11 +567,21 @@ func (s *Service) AdminSetGroupingProducts(ctx context.Context, groupingID strin
 	}
 	defer tx.Rollback(ctx)
 
-	if _, err := s.storeRepo.GetProductGroupingForUpdateTx(ctx, tx, groupingID); err != nil {
+	grouping, err := s.storeRepo.GetProductGroupingForUpdateTx(ctx, tx, groupingID)
+	if err != nil {
 		if errors.Is(err, repository.ErrNotFound) {
 			return model.ProductGrouping{}, nil, ErrProductGroupingNotFound
 		}
 		return model.ProductGrouping{}, nil, err
+	}
+	if grouping.Kind == model.ProductGroupingKindEtalase {
+		exams, err := s.storeRepo.CountExamProductsTx(ctx, tx, ids)
+		if err != nil {
+			return model.ProductGrouping{}, nil, err
+		}
+		if exams > 0 {
+			return model.ProductGrouping{}, nil, validationf("an etalase cannot hold exam products; put them in an event")
+		}
 	}
 	before, err := s.storeRepo.ListGroupingProductIDsTx(ctx, tx, gID)
 	if err != nil {
