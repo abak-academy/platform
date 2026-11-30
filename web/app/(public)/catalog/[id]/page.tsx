@@ -158,7 +158,8 @@ export default function ProductDetailPage({
       ? [{ label: t("product_info_delivery"), value: <span className="inline-flex items-center gap-2"><Truck className="size-4 text-ink-600" aria-hidden />{t("product_delivery_physical")}</span> }]
       : []),
   ];
-  const stepper = "flex size-8 items-center justify-center rounded-full border border-line text-ink-600 hover:bg-paper disabled:opacity-40";
+  const hasDetails = (product.specs ?? []).some((sp) => sp.value.trim() !== "") || Boolean(product.description?.trim());
+  const stepper = "flex size-10 items-center justify-center rounded-full text-ink-600 hover:bg-surface-sunken disabled:opacity-35 disabled:hover:bg-transparent";
 
   return (
     <div className="mx-auto max-w-public px-6 pt-32 pb-40 lg:pb-20">
@@ -178,7 +179,7 @@ export default function ProductDetailPage({
 
       <div className="flex flex-col gap-8">
         <div className="flex min-w-0 flex-col gap-8">
-          <div className="grid grid-cols-1 gap-8 md:grid-cols-[minmax(0,420px)_minmax(0,1fr)]">
+          <div className="grid grid-cols-1 gap-8 md:grid-cols-[minmax(0,320px)_minmax(0,1fr)] lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)]">
             {/* The frame contains rather than crops: covers are portrait and
                 merchandise shots are square. */}
             <div className="md:sticky md:top-28 md:self-start">
@@ -200,7 +201,7 @@ export default function ProductDetailPage({
               </div>
             </div>
 
-            <div className="flex min-w-0 flex-col gap-5">
+            <div className="flex min-w-0 flex-col gap-5 rounded-2xl border border-line bg-surface p-5 md:p-6">
               <div className="flex flex-col gap-3">
                 <Badge variant="outline" className="w-fit border-transparent bg-brand-50 text-brand-800">
                   {t(TYPE_LABEL_KEY[product.type] as any)}
@@ -213,7 +214,7 @@ export default function ProductDetailPage({
                 </p>
               </div>
 
-              <dl className="flex flex-col gap-3 text-[14px]">
+              <dl className="flex flex-col gap-3 border-t border-line pt-5 text-[14px]">
                 {infoRows.map((r, i) => (
                   <div key={`${r.label}-${i}`} className="flex items-baseline gap-4">
                     <dt className="w-24 shrink-0 text-ink-600">{r.label}</dt>
@@ -243,52 +244,56 @@ export default function ProductDetailPage({
               )}
               {isDigital && <p className="text-xs text-ink-600">{t("product_digital_single_qty")}</p>}
 
+              {/* One set of controls: a fixed bar below md, the last block of
+                  the card from md. Flat, on the card's own surface: no glow,
+                  one filled action and one outlined. */}
               <section
                 aria-labelledby="product-purchase-heading"
-                className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 px-4 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] backdrop-blur-[8px] lg:static lg:z-auto lg:border-t-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none"
+                className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface px-4 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] shadow-[0_-10px_28px_-18px_rgba(20,33,61,.4)] md:static md:z-auto md:border-t md:bg-transparent md:p-0 md:pt-5 md:shadow-none"
               >
                 <h2 id="product-purchase-heading" className="sr-only">
                   {t("product_purchase_heading")}
                 </h2>
-                {/* One set of controls: a fixed bar below lg, inline under the
-                    facts from lg. */}
-                <div className="mx-auto flex max-w-xl flex-col gap-3 lg:mx-0 lg:max-w-none lg:gap-5 lg:border-t lg:border-line lg:pt-5">
-                  <div className="flex items-center justify-between gap-3 lg:flex-col lg:items-stretch lg:gap-3 lg:text-[14px]">
-                    {!alreadyInCart && !isDigital && (
-                      <div className="flex items-center gap-4">
-                        <span className="hidden w-24 shrink-0 text-ink-600 lg:inline">{t("product_qty_label")}</span>
-                        <div className="flex items-center gap-2">
+                <div className="mx-auto flex max-w-xl flex-col gap-3 md:mx-0 md:max-w-none md:gap-4">
+                  <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+                    {!alreadyInCart && !isDigital ? (
+                      <div className="flex items-center gap-3">
+                        <span className="hidden text-[14px] text-ink-600 md:inline">{t("product_qty_label")}</span>
+                        <div className="inline-flex items-center rounded-full border border-line bg-surface">
                           <button type="button" aria-label={t("product_qty_label")} onClick={() => setQty((q) => Math.max(1, q - 1))} disabled={qty <= 1} className={stepper}>
-                            <Minus className="size-3.5" />
+                            <Minus className="size-4" />
                           </button>
-                          <span className="w-6 text-center text-sm font-semibold text-ink-900">{qty}</span>
+                          <span className="w-8 text-center text-sm font-semibold tabular-nums text-ink-900">{qty}</span>
                           <button type="button" aria-label={t("product_qty_label")} onClick={() => setQty((q) => Math.min(maxQty, q + 1))} disabled={qty >= maxQty} className={stepper}>
-                            <Plus className="size-3.5" />
+                            <Plus className="size-4" />
                           </button>
                         </div>
                       </div>
+                    ) : (
+                      <span />
                     )}
                     {/* The stepper goes to 10, so what the buyer owes stopped being
                         obvious the moment it left 1. */}
-                    <div className="flex items-baseline gap-2 lg:gap-4">
-                      <span className="text-sm text-ink-600 lg:w-24 lg:shrink-0 lg:text-[14px]">{t("product_subtotal")}</span>
-                      <span className="text-lg font-bold tabular-nums text-ink-900">{formatRupiah(product.price * (isDigital ? 1 : qty))}</span>
+                    <div className="flex flex-col items-end leading-tight md:flex-row md:items-baseline md:gap-3">
+                      <span className="text-xs text-ink-600 md:text-[14px]">{t("product_subtotal")}</span>
+                      <span className="text-lg font-bold tabular-nums text-ink-900 md:text-xl">{formatRupiah(product.price * (isDigital ? 1 : qty))}</span>
                     </div>
                   </div>
-                  <div className="grid grid-cols-2 gap-2 lg:flex lg:gap-3">
+                  <div className="grid grid-cols-2 gap-2.5 md:grid-cols-1 md:gap-3 lg:grid-cols-2">
                     <Button
                       size="lg"
-                      className="w-full px-3 text-[13px] lg:w-auto lg:min-w-52 lg:px-6 lg:text-base"
+                      variant="outline"
+                      className="w-full border-brand-600 px-3 text-[13px] text-brand-700 hover:border-brand-700 hover:bg-brand-50 md:text-[15px]"
                       disabled={addToCart.isPending || (soldOutExam && !alreadyInCart)}
                       onClick={() => alreadyInCart ? router.push("/cart") : handleAdd()}
                     >
-                      <ShoppingCart className="hidden size-4 lg:block" />
+                      <ShoppingCart className="hidden size-4 md:block" />
                       {alreadyInCart ? t("product_view_cart") : t("product_add_cart")}
                     </Button>
                     <Button
                       size="lg"
-                      variant="secondary"
-                      className="w-full px-3 text-[13px] lg:w-auto lg:min-w-44 lg:px-6 lg:text-base"
+                      variant="dark"
+                      className="w-full px-3 text-[13px] shadow-none hover:translate-y-0 md:text-[15px]"
                       disabled={addToCart.isPending || soldOutExam}
                       onClick={() => handleAdd(() => router.push("/cart"))}
                     >
@@ -303,11 +308,13 @@ export default function ProductDetailPage({
           {/* Specifications sit above the description on purpose. They answer
               what a buyer checks first — pages, edition, ISBN — and used to be
               stranded below a description that can run several hundred words. */}
-          <section aria-label={t("product_details_heading")} className="flex flex-col gap-6 rounded-2xl border border-line bg-surface p-6">
-            <h2 className="font-[family-name:var(--font-display)] text-lg font-bold text-ink-900">{t("product_details_heading")}</h2>
-            <ProductSpecTable specs={product.specs} />
-            <ProductDescription text={product.description} />
-          </section>
+          {hasDetails && (
+            <section aria-label={t("product_details_heading")} className="flex flex-col gap-6 rounded-2xl border border-line bg-surface p-6">
+              <h2 className="font-[family-name:var(--font-display)] text-lg font-bold text-ink-900">{t("product_details_heading")}</h2>
+              <ProductSpecTable specs={product.specs} />
+              <ProductDescription text={product.description} />
+            </section>
+          )}
 
           {shelf && <MoreInShelf shelf={shelf} excludeId={product.id} tone={TONES[shelfIndex % TONES.length]} />}
         </div>
