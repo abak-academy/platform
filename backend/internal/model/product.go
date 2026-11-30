@@ -55,11 +55,15 @@ type Product struct {
 	GroupingID    *string `json:"grouping_id"`
 	GroupingOrder int     `json:"grouping_order"`
 	// Stages (SD/SMP/SMA) and the grade range structure an edition's level.
-	Stages    []string  `json:"stages"`
-	GradeMin  *int      `json:"grade_min"`
-	GradeMax  *int      `json:"grade_max"`
-	CreatedAt time.Time `json:"created_at"`
-	UpdatedAt time.Time `json:"updated_at"`
+	Stages   []string `json:"stages"`
+	GradeMin *int     `json:"grade_min"`
+	GradeMax *int     `json:"grade_max"`
+	// SoldCount/RatingAvg/RatingCount are filled only on public reads.
+	SoldCount   int       `json:"sold_count"`
+	RatingAvg   float64   `json:"rating_avg"`
+	RatingCount int       `json:"rating_count"`
+	CreatedAt   time.Time `json:"created_at"`
+	UpdatedAt   time.Time `json:"updated_at"`
 }
 
 const (

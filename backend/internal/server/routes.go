@@ -31,6 +31,9 @@ func registerRoutes(e *echo.Echo, h *handler.Handler, svc *service.Service, jwtS
 	products := v1.Group("/products")
 	products.GET("", h.ListProducts)
 	products.GET("/:id", h.GetProduct)
+	products.GET("/:id/reviews", h.ListProductReviews)
+	products.GET("/:id/reviews/mine", h.GetMyProductReview, handler.JWTMiddleware(svc, jwtSigner), handler.ForbidRoles(service.RoleAffiliator))
+	products.PUT("/:id/reviews/mine", h.UpsertMyProductReview, handler.JWTMiddleware(svc, jwtSigner), handler.ForbidRoles(service.RoleAffiliator))
 
 	// Student product grouping routes — list only; browsing a grouping's
 	// products goes through GET /products?grouping_id= instead of a dedicated
@@ -206,6 +209,11 @@ func registerRoutes(e *echo.Echo, h *handler.Handler, svc *service.Service, jwtS
 	adminOrders.POST("/:id/complete", h.AdminCompleteOrder)
 	adminOrders.POST("/:id/refund", h.AdminRefundOrder)
 	adminOrders.POST("/:id/reconcile", h.AdminReconcileOrder)
+
+	adminProductReviews := admin.Group("/product-reviews")
+	adminProductReviews.Use(handler.RBACMiddleware("product-reviews:write"))
+	adminProductReviews.GET("", h.AdminListProductReviews)
+	adminProductReviews.PATCH("/:id", h.AdminSetProductReviewStatus)
 
 	// Admin product grouping routes
 	adminProductGroupings := admin.Group("/product-groupings")
