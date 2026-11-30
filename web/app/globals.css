@@ -602,3 +602,7 @@ section.pm-reveal.pm-done .pm-kid.pm-tilting { transform: perspective(900px) rot
   .ship-drive, .ship-rise, .ship-ping { animation: none; }
   .ship-drive { left: 45%; opacity: 1; }
 }
+
+@media (max-width: 767px) {
+  body.has-purchase-bar { padding-bottom: 8.5rem; }
+}

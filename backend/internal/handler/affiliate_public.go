@@ -6,6 +6,7 @@ import (
 
 	"github.com/labstack/echo/v4"
 	echomw "github.com/labstack/echo/v4/middleware"
+	"golang.org/x/time/rate"
 )
 
 // AffiliateValidateCode backs GET /api/v1/affiliates/public/validate — the
@@ -32,12 +33,22 @@ func (h *Handler) AffiliateProgramStatus(c echo.Context) error {
 // AffiliateRateLimiter mirrors LoginRateLimiter for the public affiliate
 // surfaces; its constants stay matched to LoginRateLimiter's.
 func AffiliateRateLimiter() echo.MiddlewareFunc {
+	return ipRateLimiter(10, 10)
+}
+
+// ShippingQuoteRateLimiter throttles the unauthenticated POST /orders/shipping,
+// since each call is a paid-carrier rates lookup.
+func ShippingQuoteRateLimiter() echo.MiddlewareFunc {
+	return ipRateLimiter(1, 8)
+}
+
+func ipRateLimiter(limit rate.Limit, burst int) echo.MiddlewareFunc {
 	return echomw.RateLimiterWithConfig(echomw.RateLimiterConfig{
 		Skipper: echomw.DefaultSkipper,
 		Store: echomw.NewRateLimiterMemoryStoreWithConfig(
 			echomw.RateLimiterMemoryStoreConfig{
-				Rate:      10,
-				Burst:     10,
+				Rate:      limit,
+				Burst:     burst,
 				ExpiresIn: 1 * time.Minute,
 			},
 		),

@@ -5,17 +5,19 @@ import { ShippingEstimate } from "./ShippingEstimate";
 
 const state = vi.hoisted(() => ({
   mutate: vi.fn(),
+  reset: vi.fn(),
   data: undefined as { courier: string; service: string; estimated_days: number; price: number }[] | undefined,
   isError: false,
   isPending: false,
 }));
 
 vi.mock("@/lib/hooks/shipping", () => ({
-  useShippingQuote: () => ({ mutate: state.mutate, data: state.data, isError: state.isError, isPending: state.isPending }),
+  useShippingQuote: () => ({ mutate: state.mutate, reset: state.reset, data: state.data, isError: state.isError, isPending: state.isPending }),
 }));
 
 beforeEach(() => {
   state.mutate.mockReset();
+  state.reset.mockReset();
   state.data = undefined;
   state.isError = false;
   state.isPending = false;
@@ -71,6 +73,13 @@ describe("ShippingEstimate", () => {
     rerender(<ShippingEstimate weightGrams={300} qty={1} />);
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
     expect(screen.getByText("Tiba paling cepat 2 hari")).toBeInTheDocument();
+  });
+
+  it("clears the quote when the quantity (and so the weight) changes", () => {
+    const { rerender } = render(<ShippingEstimate weightGrams={300} qty={1} />);
+    state.reset.mockClear();
+    rerender(<ShippingEstimate weightGrams={300} qty={2} />);
+    expect(state.reset).toHaveBeenCalledTimes(1);
   });
 
   it("says shipping is calculated at checkout when the weight is unknown and offers no form", async () => {

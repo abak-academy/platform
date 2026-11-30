@@ -1,6 +1,6 @@
 "use client";
 
-import { use, useState } from "react";
+import { use, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { AlertCircle, ChevronRight, ShoppingCart, Minus, Plus } from "lucide-react";
@@ -165,7 +165,8 @@ export default function ProductDetailPage({
   const stepper = "flex size-9 items-center justify-center rounded-lg text-ink-600 hover:bg-surface-sunken disabled:opacity-35 disabled:hover:bg-transparent";
 
   return (
-    <div className="mx-auto max-w-public px-6 pt-32 pb-40 lg:pb-20">
+    <div className="mx-auto max-w-public px-6 pt-32 pb-20">
+      <PurchaseBarSpace />
       <nav aria-label="Breadcrumb" className="mb-4 flex flex-wrap items-center gap-1.5 text-[13px] text-ink-600">
         <button type="button" onClick={() => router.back()} className="font-medium text-ink-900 hover:text-brand-600">
           {t("product_back_catalog")}
@@ -418,12 +419,21 @@ function ProductDescription({ text }: { text?: string | null }) {
   );
 }
 
+// The fixed purchase bar below md would cover the footer at full scroll, so the page keeps room under the footer while it is mounted.
+function PurchaseBarSpace() {
+  useEffect(() => {
+    document.body.classList.add("has-purchase-bar");
+    return () => document.body.classList.remove("has-purchase-bar");
+  }, []);
+  return null;
+}
+
 function DetailSkeleton() {
   return (
     <div className="mx-auto max-w-public px-6 pt-32 pb-20">
       <Skeleton className="mb-5 h-5 w-64" />
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
-        <div className="grid grid-cols-1 gap-8 md:grid-cols-[minmax(0,380px)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-8">
+        <div className="grid grid-cols-1 gap-8 md:grid-cols-[minmax(0,280px)_minmax(0,1fr)] lg:grid-cols-[minmax(0,340px)_minmax(0,1fr)]">
           <Skeleton className="mx-auto aspect-square w-full max-w-md rounded-2xl" />
           <div className="flex flex-col gap-3">
             <Skeleton className="h-6 w-24" />
@@ -432,7 +442,6 @@ function DetailSkeleton() {
             <Skeleton className="h-32 w-full rounded-2xl" />
           </div>
         </div>
-        <Skeleton className="hidden h-60 w-full rounded-2xl lg:block" />
       </div>
     </div>
   );

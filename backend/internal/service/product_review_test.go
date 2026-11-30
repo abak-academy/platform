@@ -196,6 +196,10 @@ func TestPublicProducts_CarrySoldCountAndRatings(t *testing.T) {
 		t.Fatalf("upsert: %v", err)
 	}
 
+	admin, err := svc.GetProduct(ctx, p.ID, RoleSuperAdmin)
+	if err != nil || admin.SoldCount != 0 || admin.RatingCount != 0 {
+		t.Fatalf("admin read = %+v err = %v, want unenriched", admin, err)
+	}
 	detail, err := svc.GetProduct(ctx, p.ID, RoleStudent)
 	if err != nil {
 		t.Fatalf("GetProduct: %v", err)
@@ -203,25 +207,23 @@ func TestPublicProducts_CarrySoldCountAndRatings(t *testing.T) {
 	if detail.SoldCount != 5 || detail.RatingAvg != 5 || detail.RatingCount != 1 {
 		t.Fatalf("detail sold=%d avg=%v count=%d, want 5/5/1", detail.SoldCount, detail.RatingAvg, detail.RatingCount)
 	}
-	list, _, err := svc.ListProducts(ctx, repository.ProductFilter{Type: "book", Limit: 100}, "")
+
+	g, err := svc.AdminCreateProductGrouping(ctx, model.ProductGrouping{Name: "Review Shelf " + uniqueSuffix(), Kind: model.ProductGroupingKindEtalase})
 	if err != nil {
-		t.Fatalf("ListProducts: %v", err)
+		t.Fatalf("create etalase: %v", err)
 	}
-	found := false
-	for _, it := range list {
-		if it.ID == p.ID {
-			found = true
-			if it.SoldCount != 5 || it.RatingCount != 1 {
-				t.Fatalf("list item sold=%d count=%d, want 5/1", it.SoldCount, it.RatingCount)
-			}
-		}
+	if _, err := svc.AdminUpdateProductGrouping(ctx, g.ID, ProductGroupingPatch{Status: grpStr(model.ProductGroupingStatusPublished)}); err != nil {
+		t.Fatalf("publish etalase: %v", err)
 	}
-	if !found {
-		t.Skip("product not on the first list page of the shared fixture")
+	if _, _, err := svc.AdminSetGroupingProducts(ctx, g.ID, []string{p.ID}); err != nil {
+		t.Fatalf("set members: %v", err)
 	}
-	admin, err := svc.GetProduct(ctx, p.ID, RoleSuperAdmin)
-	if err != nil || admin.SoldCount != 0 || admin.RatingCount != 0 {
-		t.Fatalf("admin read = %+v err = %v, want unenriched", admin, err)
+	list, _, err := svc.ListProducts(ctx, repository.ProductFilter{GroupingID: g.ID}, "")
+	if err != nil || len(list) != 1 || list[0].ID != p.ID {
+		t.Fatalf("list = %+v err = %v, want exactly the seeded product", list, err)
+	}
+	if list[0].SoldCount != 5 || list[0].RatingCount != 1 {
+		t.Fatalf("list item sold=%d count=%d, want 5/1", list[0].SoldCount, list[0].RatingCount)
 	}
 }
 

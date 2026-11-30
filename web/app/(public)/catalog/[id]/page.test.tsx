@@ -25,7 +25,7 @@ const BASE_PRODUCT = {
 let product: Record<string, unknown>;
 
 vi.mock("@/lib/hooks/shipping", () => ({
-  useShippingQuote: () => ({ mutate: vi.fn(), data: undefined, isError: false, isPending: false }),
+  useShippingQuote: () => ({ mutate: vi.fn(), reset: vi.fn(), data: undefined, isError: false, isPending: false }),
 }));
 
 let shelfProducts: Record<string, unknown>[] = [];
@@ -161,6 +161,7 @@ describe("ProductDetailPage", () => {
     await renderPage();
 
     expect(screen.queryByRole("region", { name: /Lainnya di/ })).not.toBeInTheDocument();
+    expect(screen.getByRole("navigation", { name: "Breadcrumb" })).toHaveTextContent(/^Toko\s*Medali Akademi$/);
   });
 
   // Going back must land on whatever /catalog URL (filters, search) the

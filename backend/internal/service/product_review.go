@@ -103,6 +103,9 @@ func (s *Service) UpsertMyProductReview(ctx context.Context, userID, productID s
 	if rating < 1 || rating > 5 {
 		return model.ProductReview{}, fmt.Errorf("%w: rating must be between 1 and 5", ErrValidation)
 	}
+	if strings.ContainsRune(comment, 0) {
+		return model.ProductReview{}, fmt.Errorf("%w: comment contains an invalid character", ErrValidation)
+	}
 	if utf8.RuneCountInString(comment) > maxReviewComment {
 		return model.ProductReview{}, fmt.Errorf("%w: comment must be at most %d characters", ErrValidation, maxReviewComment)
 	}

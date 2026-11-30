@@ -10,5 +10,8 @@ CREATE TABLE product_review (
     UNIQUE (product_id, user_id)
 );
 
+-- The sold_count lookup on every public product read filters order_item by product.
+CREATE INDEX idx_order_item_product ON order_item (product_id);
+
 CREATE INDEX idx_product_review_product_status_created
     ON product_review (product_id, status, created_at DESC);

@@ -19,8 +19,8 @@ export function useProductReviews(productId: string, limit = 20) {
         `/products/${encodeURIComponent(productId)}/reviews?limit=${limit}&offset=${pageParam}`,
       ),
     getNextPageParam: (last, pages) => {
-      const loaded = pages.reduce((n, p) => n + p.reviews.length, 0);
-      return last.reviews.length > 0 && loaded < last.total ? loaded : undefined;
+      const loaded = pages.reduce((n, p) => n + (p.reviews?.length ?? 0), 0);
+      return (last.reviews?.length ?? 0) > 0 && loaded < last.total ? loaded : undefined;
     },
     enabled: Boolean(productId),
   });

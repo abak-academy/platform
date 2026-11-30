@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ChevronDown, Truck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -36,6 +36,9 @@ export function ShippingEstimate({ weightGrams, qty }: { weightGrams?: number; q
   const quote = useShippingQuote();
   const [postal, setPostal] = useState("");
   const totalGrams = (weightGrams ?? 0) * qty;
+  const { reset } = quote;
+  // Rates priced for the old weight must not outlive a change of quantity.
+  useEffect(() => reset(), [totalGrams, reset]);
   const valid = /^\d{5}$/.test(postal);
   const rates = quote.data ? [...quote.data].sort((a, b) => a.price - b.price) : undefined;
   const fastest = rates?.reduce<number>((m, r) => (r.estimated_days > 0 && (m === 0 || r.estimated_days < m) ? r.estimated_days : m), 0) ?? 0;

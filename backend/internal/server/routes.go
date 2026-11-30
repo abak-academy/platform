@@ -97,7 +97,7 @@ func registerRoutes(e *echo.Echo, h *handler.Handler, svc *service.Service, jwtS
 
 	// Shipping and promo routes
 	shipping := v1.Group("/orders/shipping")
-	shipping.POST("", h.GetShipping)
+	shipping.POST("", h.GetShipping, handler.ShippingQuoteRateLimiter())
 
 	promo := v1.Group("/promo-codes")
 	promo.POST("/validate", h.ValidatePromo)

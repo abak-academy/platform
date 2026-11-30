@@ -53,6 +53,8 @@ async function mockApi(page: Page, o: { orders?: unknown[] } = {}) {
     if (path.startsWith("/event-series")) return json(route, { data: EVENTS });
     if (path.startsWith("/testimonials")) return json(route, { data: [] });
     if (path === "/products") return json(route, { data: PRODUCTS, next_cursor: "" });
+    if (/^\/products\/[^/]+\/reviews$/.test(path)) return json(route, { summary: { avg: 0, count: 0, distribution: [0, 0, 0, 0, 0] }, reviews: [], total: 0 });
+    if (/^\/products\/[^/]+\/reviews\/mine$/.test(path)) return json(route, { can_review: false, review: null });
     const pd = path.match(/^\/products\/([^/]+)$/);
     if (pd) {
       const p = PRODUCTS.find((x) => x.id === pd[1]);

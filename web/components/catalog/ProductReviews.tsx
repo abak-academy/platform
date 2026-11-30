@@ -24,7 +24,7 @@ export function ProductReviews({ productId }: { productId: string }) {
   const list = useProductReviews(productId, PAGE_SIZE);
   const mine = useMyReview(productId, !!token).data;
   const summary = list.data?.pages[0]?.summary;
-  const reviews = list.data?.pages.flatMap((p) => p.reviews) ?? [];
+  const reviews = list.data?.pages.flatMap((p) => p.reviews ?? []) ?? [];
 
   return (
     <section id="ulasan" aria-labelledby="product-reviews-heading" className="flex scroll-mt-28 flex-col gap-4 rounded-2xl border border-line bg-surface p-5">
@@ -46,7 +46,7 @@ export function ProductReviews({ productId }: { productId: string }) {
                 <li key={star} className="flex items-center gap-2 text-[12px] text-ink-600">
                   <span className="w-14 shrink-0">{t("review_star_n").replace("{n}", String(star))}</span>
                   <span className="h-2 flex-1 overflow-hidden rounded-full bg-surface-sunken">
-                    <span className="block h-full rounded-full bg-warning" style={{ width: `${(n / summary.count) * 100}%` }} />
+                    <span className="block h-full rounded-full bg-gold-600" style={{ width: `${(n / summary.count) * 100}%` }} />
                   </span>
                   <span className="w-8 shrink-0 text-right tabular-nums">{n}</span>
                 </li>
@@ -97,7 +97,7 @@ function ReviewComposer({ productId, signedIn, mine }: { productId: string; sign
   if (!mine.can_review) return <p className="text-[13px] text-ink-600">{t("review_buyers_only")}</p>;
   return (
     <>
-      {mine.review?.status === "hidden" && <p className="rounded-xl border border-warning/30 bg-warning-bg p-3 text-[13px] text-ink-900">{t("review_hidden_note")}</p>}
+      {mine.review?.status === "hidden" && <p className="rounded-xl border border-warn/30 bg-warn-bg p-3 text-[13px] text-ink-900">{t("review_hidden_note")}</p>}
       <ReviewForm key={mine.review?.updated_at ?? "new"} productId={productId} initial={mine.review} />
     </>
   );
@@ -149,8 +149,8 @@ function ReviewForm({ productId, initial }: { productId: string; initial: MyProd
           placeholder={t("review_form_placeholder")}
           className="w-full rounded-md border-[1.5px] border-line bg-surface px-3 py-2 text-[13px] font-normal text-ink-900 outline-none placeholder:text-ink-600 hover:border-line-strong focus-visible:border-brand-600 focus-visible:ring-4 focus-visible:ring-brand-50"
         />
-        <span className="self-end text-[12px] font-normal tabular-nums text-ink-600">{comment.length}/{COMMENT_MAX}</span>
       </label>
+      <span className="-mt-2 self-end text-[12px] font-normal tabular-nums text-ink-600">{comment.length}/{COMMENT_MAX}</span>
       {error && <p role="alert" className="text-[13px] text-danger">{error}</p>}
       <Button type="submit" className="self-start text-[13px]" disabled={save.isPending}>
         {initial ? t("review_update") : t("review_submit")}
