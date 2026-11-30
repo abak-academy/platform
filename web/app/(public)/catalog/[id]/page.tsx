@@ -159,11 +159,11 @@ export default function ProductDetailPage({
       : []),
   ];
   const hasDetails = (product.specs ?? []).some((sp) => sp.value.trim() !== "") || Boolean(product.description?.trim());
-  const stepper = "flex size-10 items-center justify-center rounded-full text-ink-600 hover:bg-surface-sunken disabled:opacity-35 disabled:hover:bg-transparent";
+  const stepper = "flex size-9 items-center justify-center rounded-full text-ink-600 hover:bg-surface-sunken disabled:opacity-35 disabled:hover:bg-transparent";
 
   return (
     <div className="mx-auto max-w-public px-6 pt-32 pb-40 lg:pb-20">
-      <nav aria-label="Breadcrumb" className="mb-5 flex flex-wrap items-center gap-1.5 text-[13px] text-ink-600">
+      <nav aria-label="Breadcrumb" className="mb-4 flex flex-wrap items-center gap-1.5 text-[13px] text-ink-600">
         <button type="button" onClick={() => router.back()} className="font-medium text-ink-900 hover:text-brand-600">
           {t("product_back_catalog")}
         </button>
@@ -177,47 +177,47 @@ export default function ProductDetailPage({
         <span className="min-w-0 max-w-[40ch] truncate">{product.name}</span>
       </nav>
 
-      <div className="flex flex-col gap-8">
-        <div className="flex min-w-0 flex-col gap-8">
-          <div className="grid grid-cols-1 gap-8 md:grid-cols-[minmax(0,320px)_minmax(0,1fr)] lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)]">
+      <div className="flex flex-col gap-6">
+        <div className="flex min-w-0 flex-col gap-6">
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-[minmax(0,280px)_minmax(0,1fr)] lg:grid-cols-[minmax(0,340px)_minmax(0,1fr)]">
             {/* The frame contains rather than crops: covers are portrait and
                 merchandise shots are square. */}
             <div className="md:sticky md:top-28 md:self-start">
               <div
-                className="relative mx-auto flex aspect-square w-full max-w-md items-center justify-center overflow-hidden rounded-2xl border border-line"
+                className="relative mx-auto flex aspect-square w-full max-w-xs md:max-w-none items-center justify-center overflow-hidden rounded-2xl border border-line"
                 style={{ background: `color-mix(in srgb, ${shelfTone[1]} 12%, white)` }}
               >
                 {cover ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={cover} alt={product.name} className="size-full object-contain p-5" />
+                  <img src={cover} alt={product.name} className="size-full object-contain p-4" />
                 ) : (
                   <span
-                    className="flex size-28 -rotate-[8deg] items-center justify-center rounded-[34px] text-white"
+                    className="flex size-24 -rotate-[8deg] items-center justify-center rounded-[30px] text-white"
                     style={{ background: `linear-gradient(135deg, ${shelfTone[0]}, ${shelfTone[1]})`, boxShadow: `0 20px 32px -14px ${shelfTone[1]}` }}
                   >
-                    <Icon className="size-14" strokeWidth={1.5} aria-hidden />
+                    <Icon className="size-12" strokeWidth={1.5} aria-hidden />
                   </span>
                 )}
               </div>
             </div>
 
-            <div className="flex min-w-0 flex-col gap-5 rounded-2xl border border-line bg-surface p-5 md:p-6">
-              <div className="flex flex-col gap-3">
+            <div className="flex min-w-0 flex-col gap-4 rounded-2xl border border-line bg-surface p-4 md:p-5">
+              <div className="flex flex-col gap-2">
                 <Badge variant="outline" className="w-fit border-transparent bg-brand-50 text-brand-800">
                   {t(TYPE_LABEL_KEY[product.type] as any)}
                 </Badge>
-                <h1 className="font-[family-name:var(--font-display)] text-2xl font-bold leading-tight tracking-[-0.01em] text-ink-900 md:text-[28px]">
+                <h1 className="font-[family-name:var(--font-display)] text-xl font-bold leading-tight tracking-[-0.01em] text-ink-900 md:text-[24px]">
                   {product.name}
                 </h1>
-                <p className="font-[family-name:var(--font-display)] text-[30px] font-extrabold leading-none text-ink-900">
+                <p className="font-[family-name:var(--font-display)] text-[26px] font-extrabold leading-none text-ink-900">
                   {formatRupiah(product.price)}
                 </p>
               </div>
 
-              <dl className="flex flex-col gap-3 border-t border-line pt-5 text-[14px]">
+              <dl className="flex flex-col gap-2 border-t border-line pt-4 text-[13px]">
                 {infoRows.map((r, i) => (
                   <div key={`${r.label}-${i}`} className="flex items-baseline gap-4">
-                    <dt className="w-24 shrink-0 text-ink-600">{r.label}</dt>
+                    <dt className="w-20 shrink-0 text-ink-600">{r.label}</dt>
                     <dd className="min-w-0 font-medium text-ink-900">{r.value}</dd>
                   </div>
                 ))}
@@ -249,16 +249,16 @@ export default function ProductDetailPage({
                   one filled action and one outlined. */}
               <section
                 aria-labelledby="product-purchase-heading"
-                className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface px-4 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] shadow-[0_-10px_28px_-18px_rgba(20,33,61,.4)] md:static md:z-auto md:border-t md:bg-transparent md:p-0 md:pt-5 md:shadow-none"
+                className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface px-4 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] shadow-[0_-10px_28px_-18px_rgba(20,33,61,.4)] md:static md:z-auto md:border-t md:bg-transparent md:p-0 md:pt-4 md:shadow-none"
               >
                 <h2 id="product-purchase-heading" className="sr-only">
                   {t("product_purchase_heading")}
                 </h2>
-                <div className="mx-auto flex max-w-xl flex-col gap-3 md:mx-0 md:max-w-none md:gap-4">
+                <div className="mx-auto flex max-w-xl flex-col gap-3 md:mx-0 md:max-w-none">
                   <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
                     {!alreadyInCart && !isDigital ? (
                       <div className="flex items-center gap-3">
-                        <span className="hidden text-[14px] text-ink-600 md:inline">{t("product_qty_label")}</span>
+                        <span className="hidden text-[13px] text-ink-600 md:inline">{t("product_qty_label")}</span>
                         <div className="inline-flex items-center rounded-full border border-line bg-surface">
                           <button type="button" aria-label={t("product_qty_label")} onClick={() => setQty((q) => Math.max(1, q - 1))} disabled={qty <= 1} className={stepper}>
                             <Minus className="size-4" />
@@ -275,15 +275,14 @@ export default function ProductDetailPage({
                     {/* The stepper goes to 10, so what the buyer owes stopped being
                         obvious the moment it left 1. */}
                     <div className="flex flex-col items-end leading-tight md:flex-row md:items-baseline md:gap-3">
-                      <span className="text-xs text-ink-600 md:text-[14px]">{t("product_subtotal")}</span>
-                      <span className="text-lg font-bold tabular-nums text-ink-900 md:text-xl">{formatRupiah(product.price * (isDigital ? 1 : qty))}</span>
+                      <span className="text-xs text-ink-600 md:text-[13px]">{t("product_subtotal")}</span>
+                      <span className="text-lg font-bold tabular-nums text-ink-900">{formatRupiah(product.price * (isDigital ? 1 : qty))}</span>
                     </div>
                   </div>
-                  <div className="grid grid-cols-2 gap-2.5 md:grid-cols-1 md:gap-3 lg:grid-cols-2">
+                  <div className="grid grid-cols-2 gap-2 md:grid-cols-1 lg:grid-cols-2">
                     <Button
-                      size="lg"
                       variant="outline"
-                      className="w-full border-brand-600 px-3 text-[13px] text-brand-700 hover:border-brand-700 hover:bg-brand-50 md:text-[15px]"
+                      className="w-full border-brand-600 px-3 text-[13px] text-brand-700 hover:border-brand-700 hover:bg-brand-50"
                       disabled={addToCart.isPending || (soldOutExam && !alreadyInCart)}
                       onClick={() => alreadyInCart ? router.push("/cart") : handleAdd()}
                     >
@@ -291,9 +290,8 @@ export default function ProductDetailPage({
                       {alreadyInCart ? t("product_view_cart") : t("product_add_cart")}
                     </Button>
                     <Button
-                      size="lg"
                       variant="dark"
-                      className="w-full px-3 text-[13px] shadow-none hover:translate-y-0 md:text-[15px]"
+                      className="w-full px-3 text-[13px] shadow-none hover:translate-y-0"
                       disabled={addToCart.isPending || soldOutExam}
                       onClick={() => handleAdd(() => router.push("/cart"))}
                     >
@@ -309,8 +307,8 @@ export default function ProductDetailPage({
               what a buyer checks first — pages, edition, ISBN — and used to be
               stranded below a description that can run several hundred words. */}
           {hasDetails && (
-            <section aria-label={t("product_details_heading")} className="flex flex-col gap-6 rounded-2xl border border-line bg-surface p-6">
-              <h2 className="font-[family-name:var(--font-display)] text-lg font-bold text-ink-900">{t("product_details_heading")}</h2>
+            <section aria-label={t("product_details_heading")} className="flex flex-col gap-4 rounded-2xl border border-line bg-surface p-5">
+              <h2 className="font-[family-name:var(--font-display)] text-base font-bold text-ink-900">{t("product_details_heading")}</h2>
               <ProductSpecTable specs={product.specs} />
               <ProductDescription text={product.description} />
             </section>
@@ -330,14 +328,14 @@ function MoreInShelf({ shelf, excludeId, tone }: { shelf: { id: string; name: st
   const items = (data ?? []).filter((p) => p.id !== excludeId && p.type !== "exam").slice(0, 5);
   if (items.length === 0) return null;
   return (
-    <section aria-label={t("product_more_in_shelf").replace("{name}", shelf.name)} className="flex flex-col gap-4">
+    <section aria-label={t("product_more_in_shelf").replace("{name}", shelf.name)} className="flex flex-col gap-3">
       <header className="flex items-baseline justify-between gap-3">
-        <h2 className="font-[family-name:var(--font-display)] text-lg font-bold text-ink-900">{t("product_more_in_shelf").replace("{name}", shelf.name)}</h2>
+        <h2 className="font-[family-name:var(--font-display)] text-base font-bold text-ink-900">{t("product_more_in_shelf").replace("{name}", shelf.name)}</h2>
         <Link href="/catalog" className="text-[13px] font-semibold text-brand-600 hover:underline">
           {t("product_more_in_shelf_all")}
         </Link>
       </header>
-      <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-5">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
         {items.map((p) => (
           <ProductCard key={p.id} product={p} tone={tone} />
         ))}
