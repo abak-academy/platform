@@ -9,9 +9,19 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
+import { formatRupiah } from "@/lib/format";
 import { useAdminProductReviews, useSetProductReviewStatus, type AdminProductReview } from "@/lib/hooks/admin-product-reviews";
 
 const PAGE_SIZE = 20;
+const TYPE_LABEL: Record<string, string> = { book: "Buku", course: "Kursus", exam: "Ujian", merchandise: "Merchandise", medal: "Medali" };
+const PHYSICAL = ["book", "merchandise", "medal"];
+
+function productInfo(r: AdminProductReview): { text: string; out: boolean } {
+  const parts = [TYPE_LABEL[r.product_type] ?? r.product_type, formatRupiah(r.product_price)];
+  const tracked = PHYSICAL.includes(r.product_type) || r.product_stock_limited;
+  if (tracked) parts.push(r.product_stock === 0 ? "Stok habis" : `Stok ${r.product_stock}`);
+  return { text: parts.join(" · "), out: tracked && r.product_stock === 0 };
+}
 const LONG_COMMENT = 180;
 
 const FILTERS = [
@@ -32,6 +42,7 @@ function ReviewRow({ review, pending, onToggle }: { review: AdminProductReview; 
   const [expanded, setExpanded] = useState(false);
   const published = review.status === "published";
   const long = review.comment.length > LONG_COMMENT;
+  const info = productInfo(review);
   return (
     <article aria-label={`Ulasan ${review.product_name} oleh ${review.reviewer_name}`} className="md-card-outlined flex flex-col gap-2 p-4 text-[13px]">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -53,6 +64,7 @@ function ReviewRow({ review, pending, onToggle }: { review: AdminProductReview; 
           {published ? "Sembunyikan" : "Tampilkan"}
         </Button>
       </div>
+      <p className={`text-xs ${info.out ? "text-danger" : "text-ink-600"}`}>{info.text}</p>
       {review.comment && (
         <div>
           <p className={`whitespace-pre-line text-ink-900 ${expanded ? "" : "line-clamp-3"}`}>{review.comment}</p>

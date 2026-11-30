@@ -37,14 +37,19 @@ type MyReview struct {
 }
 
 type AdminReviewRow struct {
-	ID           string    `json:"id"`
-	ProductID    string    `json:"product_id"`
-	ProductName  string    `json:"product_name"`
-	Rating       int       `json:"rating"`
-	Comment      string    `json:"comment"`
-	ReviewerName string    `json:"reviewer_name"`
-	Status       string    `json:"status"`
-	CreatedAt    time.Time `json:"created_at"`
+	ID           string `json:"id"`
+	ProductID    string `json:"product_id"`
+	ProductName  string `json:"product_name"`
+	ProductType  string `json:"product_type"`
+	ProductPrice int64  `json:"product_price"`
+	// ProductStock is meaningful only when ProductStockLimited.
+	ProductStock        int       `json:"product_stock"`
+	ProductStockLimited bool      `json:"product_stock_limited"`
+	Rating              int       `json:"rating"`
+	Comment             string    `json:"comment"`
+	ReviewerName        string    `json:"reviewer_name"`
+	Status              string    `json:"status"`
+	CreatedAt           time.Time `json:"created_at"`
 }
 
 type ProductStats struct {

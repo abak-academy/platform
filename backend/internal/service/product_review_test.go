@@ -240,6 +240,9 @@ func TestAdminProductReviews_FilterAndPatch(t *testing.T) {
 	if err != nil || total != 1 || len(rows) != 1 || rows[0].ProductName != p.Name || rows[0].ReviewerName != "Zed Zulu" {
 		t.Fatalf("list = %+v total=%d err=%v", rows, total, err)
 	}
+	if rows[0].ProductType != p.Type || rows[0].ProductPrice != p.Price || rows[0].ProductStock != p.Stock {
+		t.Fatalf("product info = %q %d %d, want %q %d %d", rows[0].ProductType, rows[0].ProductPrice, rows[0].ProductStock, p.Type, p.Price, p.Stock)
+	}
 	row, err := svc.AdminSetProductReviewStatus(ctx, r.ID, "hidden")
 	if err != nil || row.Status != "hidden" || row.ID != r.ID {
 		t.Fatalf("patch = %+v err = %v", row, err)

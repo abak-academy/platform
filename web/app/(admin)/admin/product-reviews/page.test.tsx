@@ -13,8 +13,8 @@ beforeAll(() => {
 });
 
 const reviews: AdminProductReview[] = [
-  { id: "r1", product_id: "p1", product_name: "Medali IKLC", rating: 5, comment: "Bagus sekali", reviewer_name: "Budi", status: "published", created_at: "2026-11-01T03:00:00Z" },
-  { id: "r2", product_id: "p2", product_name: "Kaos KREASI", rating: 1, comment: "Kasar", reviewer_name: "Sari", status: "hidden", created_at: "2026-11-02T03:00:00Z" },
+  { id: "r1", product_id: "p1", product_name: "Medali IKLC", product_type: "medal", product_price: 150000, product_stock: 50, product_stock_limited: true, rating: 5, comment: "Bagus sekali", reviewer_name: "Budi", status: "published", created_at: "2026-11-01T03:00:00Z" },
+  { id: "r2", product_id: "p2", product_name: "Kaos KREASI", product_type: "merchandise", product_price: 65000, product_stock: 0, product_stock_limited: true, rating: 1, comment: "Kasar", reviewer_name: "Sari", status: "hidden", created_at: "2026-11-02T03:00:00Z" },
 ];
 
 let calls: { path: string; init?: RequestInit }[];
@@ -71,5 +71,11 @@ describe("admin product reviews", () => {
     const link = await screen.findByRole("link", { name: /Medali IKLC/ });
     expect(link).toHaveAttribute("href", "/catalog/p1#ulasan");
     expect(link).toHaveAttribute("target", "_blank");
+  });
+
+  it("shows the product type, price and remaining stock, flagging sold out", async () => {
+    renderPage();
+    expect(await screen.findByText("Medali · Rp150.000 · Stok 50")).toBeInTheDocument();
+    expect(screen.getByText("Merchandise · Rp65.000 · Stok habis")).toHaveClass("text-danger");
   });
 });
