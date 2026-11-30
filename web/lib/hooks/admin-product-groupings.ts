@@ -133,6 +133,21 @@ export function useReorderProductGroupings() {
   });
 }
 
+// No optimistic update: the list cache key is shared with events, and the order call only names etalase ids.
+export function useReorderEtalase() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (groupingIds: string[]) =>
+      authFetch<{ message: string }>("/admin/product-groupings/order", {
+        method: "PATCH",
+        body: JSON.stringify({ grouping_ids: groupingIds }),
+      }),
+    onSettled: () => {
+      qc.invalidateQueries({ queryKey: adminProductGroupingsKeys.list() });
+    },
+  });
+}
+
 const MISSING_LABELS: Record<string, string> = {
   status: "Status Published",
   participant_prefix: "Prefiks nomor peserta",

@@ -541,6 +541,15 @@ func TestEtalase_NoPrefixNotListedAsEventCannotBeVisible(t *testing.T) {
 	if err != nil || !slices.ContainsFunc(shelves, func(it EtalaseListItem) bool { return it.ID == e.ID }) {
 		t.Fatalf("etalase missing from AdminListEtalase: %v", err)
 	}
+	if _, err := svc.AdminUpdateProductGrouping(ctx, e.ID, ProductGroupingPatch{Status: grpStr(model.ProductGroupingStatusPublished)}); err != nil {
+		t.Fatalf("publish etalase: %v", err)
+	}
+	for kind, want := range map[string]bool{model.ProductGroupingKindEtalase: true, model.ProductGroupingKindEvent: false} {
+		pub, err := svc.ListPublishedProductGroupings(ctx, kind)
+		if err != nil || slices.ContainsFunc(pub, func(g model.ProductGrouping) bool { return g.ID == e.ID }) != want {
+			t.Fatalf("published list kind=%s contains etalase = %v, want %v (err %v)", kind, !want, want, err)
+		}
+	}
 	if _, err := svc.AdminUpdateProductGrouping(ctx, e.ID, ProductGroupingPatch{IsVisible: grpBool(true)}); !errors.Is(err, ErrValidation) {
 		t.Fatalf("make etalase visible err = %v, want ErrValidation", err)
 	}

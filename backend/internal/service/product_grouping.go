@@ -57,7 +57,8 @@ func (s *Service) adminListProductGroupings(ctx context.Context, now time.Time) 
 // EtalaseListItem is a row of the admin etalase (storefront shelf) list.
 type EtalaseListItem struct {
 	model.ProductGrouping
-	ProductCount int `json:"product_count"`
+	ProductCount int      `json:"product_count"`
+	Covers       []string `json:"covers"`
 }
 
 func (s *Service) AdminListEtalase(ctx context.Context) ([]EtalaseListItem, error) {
@@ -70,18 +71,34 @@ func (s *Service) AdminListEtalase(ctx context.Context) ([]EtalaseListItem, erro
 		if g.Kind != model.ProductGroupingKindEtalase {
 			continue
 		}
-		n, err := s.storeRepo.CountGroupingProducts(ctx, g.ID)
+		products, err := s.storeRepo.ListProductsByGrouping(ctx, g.ID)
 		if err != nil {
 			return nil, err
 		}
-		items = append(items, EtalaseListItem{ProductGrouping: g, ProductCount: n})
+		covers := []string{}
+		for _, p := range products {
+			if p.ImageURL != "" && len(covers) < 3 {
+				covers = append(covers, p.ImageURL)
+			}
+		}
+		items = append(items, EtalaseListItem{ProductGrouping: g, ProductCount: len(products), Covers: covers})
 	}
 	return items, nil
 }
 
-// ListPublishedProductGroupings is the student-facing landing list.
-func (s *Service) ListPublishedProductGroupings(ctx context.Context) ([]model.ProductGrouping, error) {
-	return s.storeRepo.ListProductGroupings(ctx, true)
+// ListPublishedProductGroupings is the student-facing list; kind "" returns every kind.
+func (s *Service) ListPublishedProductGroupings(ctx context.Context, kind string) ([]model.ProductGrouping, error) {
+	all, err := s.storeRepo.ListProductGroupings(ctx, true)
+	if err != nil || kind == "" {
+		return all, err
+	}
+	out := make([]model.ProductGrouping, 0, len(all))
+	for _, g := range all {
+		if g.Kind == kind {
+			out = append(out, g)
+		}
+	}
+	return out, nil
 }
 
 var (

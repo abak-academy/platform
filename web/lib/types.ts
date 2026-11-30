@@ -282,6 +282,7 @@ export interface AdminProductGrouping extends ProductGrouping {
 
 export interface AdminEtalase extends ProductGrouping {
   product_count: number;
+  covers: string[];
 }
 
 export interface ProductGroupingDetail extends AdminProductGrouping {

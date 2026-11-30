@@ -4,12 +4,14 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Search, ShoppingBag } from "lucide-react";
 import { useProducts } from "@/lib/hooks/products";
+import { useEtalase } from "@/lib/hooks/product-groupings";
 import { useTranslation } from "@/lib/i18n";
 import { useAuthStore } from "@/stores/auth";
 import { CategoryRail, type CatalogCategory } from "@/components/catalog/CategoryRail";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { ProductCard } from "@/components/catalog/ProductCard";
+import { EtalaseShelves } from "@/components/catalog/EtalaseShelves";
 import type { Product } from "@/lib/types";
 
 const PRIORITY_CARDS = 4;
@@ -112,6 +114,7 @@ export function CatalogBrowser({
   const [search, setSearch] = useState("");
 
   const { data, isLoading, isError, error, refetch } = useProducts();
+  const etalase = useEtalase();
   const shop = useMemo(() => data?.filter((p) => p.type !== "exam" && visible(p)), [data, visible]);
 
   const counts = useMemo(() => {
@@ -128,6 +131,7 @@ export function CatalogBrowser({
   }, [shop, category, search]);
 
   const isFiltered = category !== "all" || search.trim() !== "";
+  const showShelves = !isFiltered && (etalase.data?.length ?? 0) > 0 && (filtered?.length ?? 0) > 0;
 
   return (
     <>
@@ -157,6 +161,8 @@ export function CatalogBrowser({
           </div>
         ) : isLoading ? (
           <CatalogSkeleton />
+        ) : showShelves ? (
+          <EtalaseShelves etalase={etalase.data ?? []} products={filtered ?? []} embedded={embedded} />
         ) : (
           <CatalogGrid products={filtered} isFiltered={isFiltered} embedded={embedded} />
         )}

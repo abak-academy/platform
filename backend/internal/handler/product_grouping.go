@@ -9,7 +9,7 @@ import (
 )
 
 func (h *Handler) ListProductGroupings(c echo.Context) error {
-	groupings, err := h.svc.ListPublishedProductGroupings(c.Request().Context())
+	groupings, err := h.svc.ListPublishedProductGroupings(c.Request().Context(), c.QueryParam("kind"))
 	if err != nil {
 		return mapServiceError(c, err)
 	}
