@@ -3,7 +3,7 @@
 import { use, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { AlertCircle, ChevronRight, ShoppingCart, Minus, Plus, Truck } from "lucide-react";
+import { AlertCircle, ChevronRight, ShoppingCart, Minus, Plus } from "lucide-react";
 import { toast } from "sonner";
 
 import { useProduct, useProducts } from "@/lib/hooks/products";
@@ -28,6 +28,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { ProductSpecTable } from "@/components/catalog/ProductSpecTable";
 import { ProductCard, TONES, TYPE_META as CARD_META, toneFor } from "@/components/catalog/ProductCard";
+import { ShippingEstimate } from "@/components/catalog/ShippingEstimate";
 
 const TYPE_LABEL_KEY: Record<ProductType, string> = {
   book: "product_type_book",
@@ -155,7 +156,7 @@ export default function ProductDetailPage({
       : []),
     ...(stockValue ? [{ label: t("product_stock_label"), value: <span className={stockValue.danger ? "text-danger" : undefined}>{stockValue.text}</span> }] : []),
     ...(isPhysical
-      ? [{ label: t("product_info_delivery"), value: <span className="inline-flex items-center gap-2"><Truck className="size-4 text-ink-600" aria-hidden />{t("product_delivery_physical")}</span> }]
+      ? [{ label: t("product_info_delivery"), value: <ShippingEstimate weightGrams={product.weight_grams} qty={qty} /> }]
       : []),
   ];
   const hasDetails = (product.specs ?? []).some((sp) => sp.value.trim() !== "") || Boolean(product.description?.trim());

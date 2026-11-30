@@ -24,6 +24,10 @@ const BASE_PRODUCT = {
 
 let product: Record<string, unknown>;
 
+vi.mock("@/lib/hooks/shipping", () => ({
+  useShippingQuote: () => ({ mutate: vi.fn(), data: undefined, isError: false, isPending: false }),
+}));
+
 let shelfProducts: Record<string, unknown>[] = [];
 let etalase: Record<string, unknown>[] = [];
 
