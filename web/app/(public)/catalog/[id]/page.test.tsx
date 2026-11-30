@@ -108,7 +108,6 @@ describe("ProductDetailPage", () => {
     await renderPage();
 
     expect((await screen.findByText("Stok", { selector: "dt" })).nextElementSibling).toHaveTextContent("12");
-    expect(screen.getByText(/stok: 12/i)).toBeInTheDocument();
     expect(screen.getByText(/dikirim ke alamat/i)).toBeInTheDocument();
   });
 
@@ -186,7 +185,7 @@ describe("ProductDetailPage", () => {
   it("tracks the subtotal against the chosen quantity", async () => {
     await renderPage();
 
-    const panel = within(screen.getByRole("complementary", { name: /atur jumlah/i }));
+    const panel = within(screen.getByRole("region", { name: /atur jumlah/i }));
     expect(panel.getByText("Rp75.000")).toBeInTheDocument();
 
     const [, plus] = panel.getAllByRole("button", { name: /jumlah/i });
@@ -440,7 +439,7 @@ describe("guest add-to-cart", () => {
 
   it("caps the physical stepper at the visible stock", async () => {
     await renderPage({ stock: 2 });
-    const panel = within(screen.getByRole("complementary", { name: /atur jumlah/i }));
+    const panel = within(screen.getByRole("region", { name: /atur jumlah/i }));
     const [, plus] = panel.getAllByRole("button", { name: /jumlah/i });
 
     await userEvent.click(plus);

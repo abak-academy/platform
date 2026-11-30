@@ -3,7 +3,7 @@
 import { use, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { AlertCircle, ChevronRight, ShoppingCart, Minus, Plus } from "lucide-react";
+import { AlertCircle, ChevronRight, ShoppingCart, Minus, Plus, Truck } from "lucide-react";
 import { toast } from "sonner";
 
 import { useProduct, useProducts } from "@/lib/hooks/products";
@@ -138,17 +138,25 @@ export default function ProductDetailPage({
   };
 
   const stockLow = isPhysical && (product.stock ?? 0) > 0 && (product.stock ?? 0) < 5;
-  const infoRows: { label: string; value: React.ReactNode }[] = [
+  const stockValue = isPhysical
+    ? product.stock === 0
+      ? { text: t("product_sold_out"), danger: true }
+      : { text: stockLow ? t("product_stock_low").replace("{n}", String(product.stock)) : t("product_stock_available").replace("{n}", String(product.stock ?? 0)), danger: stockLow }
+    : limitedExam
+      ? soldOutExam
+        ? { text: t("product_sold_out"), danger: true }
+        : { text: t("product_stock_available").replace("{n}", String(product.stock ?? 0)), danger: false }
+      : null;
+  const infoRows: { label: string; value: React.ReactNode; term?: string }[] = [
     { label: t("product_info_type"), value: t(TYPE_LABEL_KEY[product.type] as any) },
     ...(level ? [{ label: t("product_info_level"), value: level }] : []),
-    ...(shelf ? [{ label: t("product_info_shelf"), value: shelf.name }] : []),
-    ...(isPhysical
-      ? [
-          { label: t("product_stock_label"), value: <span className={stockLow || product.stock === 0 ? "text-danger" : undefined}>{product.stock ?? 0}</span> },
-          { label: t("product_info_delivery"), value: t("product_delivery_physical") },
-        ]
+    ...(shelf
+      ? [{ label: t("product_info_shelf"), value: <span className="inline-flex items-center gap-2"><span aria-hidden className="size-2 rounded-full" style={{ background: `linear-gradient(135deg, ${shelfTone[0]}, ${shelfTone[1]})` }} />{shelf.name}</span> }]
       : []),
-    ...(limitedExam ? [{ label: t("product_stock_label"), value: soldOutExam ? t("product_sold_out") : `${product.stock ?? 0}` }] : []),
+    ...(stockValue ? [{ label: t("product_stock_label"), value: <span className={stockValue.danger ? "text-danger" : undefined}>{stockValue.text}</span> }] : []),
+    ...(isPhysical
+      ? [{ label: t("product_info_delivery"), value: <span className="inline-flex items-center gap-2"><Truck className="size-4 text-ink-600" aria-hidden />{t("product_delivery_physical")}</span> }]
+      : []),
   ];
   const stepper = "flex size-8 items-center justify-center rounded-full border border-line text-ink-600 hover:bg-paper disabled:opacity-40";
 
@@ -168,9 +176,9 @@ export default function ProductDetailPage({
         <span className="min-w-0 max-w-[40ch] truncate">{product.name}</span>
       </nav>
 
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="flex flex-col gap-8">
         <div className="flex min-w-0 flex-col gap-8">
-          <div className="grid grid-cols-1 gap-8 md:grid-cols-[minmax(0,380px)_minmax(0,1fr)]">
+          <div className="grid grid-cols-1 gap-8 md:grid-cols-[minmax(0,420px)_minmax(0,1fr)]">
             {/* The frame contains rather than crops: covers are portrait and
                 merchandise shots are square. */}
             <div className="md:sticky md:top-28 md:self-start">
@@ -205,11 +213,11 @@ export default function ProductDetailPage({
                 </p>
               </div>
 
-              <dl className="divide-y divide-line rounded-2xl border border-line bg-surface text-[13px]">
+              <dl className="flex flex-col gap-3 text-[14px]">
                 {infoRows.map((r, i) => (
-                  <div key={`${r.label}-${i}`} className="grid grid-cols-[7rem_minmax(0,1fr)] gap-4 px-4 py-2.5">
-                    <dt className="text-ink-600">{r.label}</dt>
-                    <dd className="font-medium text-ink-900">{r.value}</dd>
+                  <div key={`${r.label}-${i}`} className="flex items-baseline gap-4">
+                    <dt className="w-24 shrink-0 text-ink-600">{r.label}</dt>
+                    <dd className="min-w-0 font-medium text-ink-900">{r.value}</dd>
                   </div>
                 ))}
               </dl>
@@ -234,6 +242,61 @@ export default function ProductDetailPage({
                 </div>
               )}
               {isDigital && <p className="text-xs text-ink-600">{t("product_digital_single_qty")}</p>}
+
+              <section
+                aria-labelledby="product-purchase-heading"
+                className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 px-4 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] backdrop-blur-[8px] lg:static lg:z-auto lg:border-t-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none"
+              >
+                <h2 id="product-purchase-heading" className="sr-only">
+                  {t("product_purchase_heading")}
+                </h2>
+                {/* One set of controls: a fixed bar below lg, inline under the
+                    facts from lg. */}
+                <div className="mx-auto flex max-w-xl flex-col gap-3 lg:mx-0 lg:max-w-none lg:gap-5 lg:border-t lg:border-line lg:pt-5">
+                  <div className="flex items-center justify-between gap-3 lg:flex-col lg:items-stretch lg:gap-3 lg:text-[14px]">
+                    {!alreadyInCart && !isDigital && (
+                      <div className="flex items-center gap-4">
+                        <span className="hidden w-24 shrink-0 text-ink-600 lg:inline">{t("product_qty_label")}</span>
+                        <div className="flex items-center gap-2">
+                          <button type="button" aria-label={t("product_qty_label")} onClick={() => setQty((q) => Math.max(1, q - 1))} disabled={qty <= 1} className={stepper}>
+                            <Minus className="size-3.5" />
+                          </button>
+                          <span className="w-6 text-center text-sm font-semibold text-ink-900">{qty}</span>
+                          <button type="button" aria-label={t("product_qty_label")} onClick={() => setQty((q) => Math.min(maxQty, q + 1))} disabled={qty >= maxQty} className={stepper}>
+                            <Plus className="size-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                    {/* The stepper goes to 10, so what the buyer owes stopped being
+                        obvious the moment it left 1. */}
+                    <div className="flex items-baseline gap-2 lg:gap-4">
+                      <span className="text-sm text-ink-600 lg:w-24 lg:shrink-0 lg:text-[14px]">{t("product_subtotal")}</span>
+                      <span className="text-lg font-bold tabular-nums text-ink-900">{formatRupiah(product.price * (isDigital ? 1 : qty))}</span>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2 lg:flex lg:gap-3">
+                    <Button
+                      size="lg"
+                      className="w-full px-3 text-[13px] lg:w-auto lg:min-w-52 lg:px-6 lg:text-base"
+                      disabled={addToCart.isPending || (soldOutExam && !alreadyInCart)}
+                      onClick={() => alreadyInCart ? router.push("/cart") : handleAdd()}
+                    >
+                      <ShoppingCart className="hidden size-4 lg:block" />
+                      {alreadyInCart ? t("product_view_cart") : t("product_add_cart")}
+                    </Button>
+                    <Button
+                      size="lg"
+                      variant="secondary"
+                      className="w-full px-3 text-[13px] lg:w-auto lg:min-w-44 lg:px-6 lg:text-base"
+                      disabled={addToCart.isPending || soldOutExam}
+                      onClick={() => handleAdd(() => router.push("/cart"))}
+                    >
+                      {t("product_buy_now")}
+                    </Button>
+                  </div>
+                </div>
+              </section>
             </div>
           </div>
 
@@ -249,69 +312,6 @@ export default function ProductDetailPage({
           {shelf && <MoreInShelf shelf={shelf} excludeId={product.id} tone={TONES[shelfIndex % TONES.length]} />}
         </div>
 
-        {/* Below lg this is a fixed purchase bar (quantity + total, then the two
-            actions); from lg it is the sticky card. One set of controls, so
-            nothing is rendered twice. */}
-        <aside
-          aria-labelledby="product-purchase-heading"
-          className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 px-4 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] backdrop-blur-[8px] lg:sticky lg:inset-auto lg:top-28 lg:z-auto lg:self-start lg:rounded-2xl lg:border lg:bg-surface lg:p-5 lg:shadow-[var(--sh-sm)]"
-        >
-          <h2 id="product-purchase-heading" className="hidden text-sm font-semibold text-ink-900 lg:block">
-            {t("product_purchase_heading")}
-          </h2>
-          <div className="my-4 hidden h-px bg-line lg:block" />
-          <div className="mx-auto flex max-w-xl flex-col gap-3 lg:max-w-none">
-            <div className="flex items-center justify-between gap-3 lg:flex-col lg:items-stretch lg:gap-4">
-              {!alreadyInCart && !isDigital && (
-                <div className="flex items-center justify-between gap-3">
-                  <span className="hidden text-sm text-ink-600 lg:inline">
-                    {t("product_qty_label")}
-                    {isPhysical && (
-                      <span className="ml-2 text-xs text-ink-600">
-                        {t("product_stock_label")}: {product.stock ?? 0}
-                      </span>
-                    )}
-                  </span>
-                  <div className="flex items-center gap-2">
-                    <button type="button" aria-label={t("product_qty_label")} onClick={() => setQty((q) => Math.max(1, q - 1))} disabled={qty <= 1} className={stepper}>
-                      <Minus className="size-3.5" />
-                    </button>
-                    <span className="w-6 text-center text-sm font-semibold text-ink-900">{qty}</span>
-                    <button type="button" aria-label={t("product_qty_label")} onClick={() => setQty((q) => Math.min(maxQty, q + 1))} disabled={qty >= maxQty} className={stepper}>
-                      <Plus className="size-3.5" />
-                    </button>
-                  </div>
-                </div>
-              )}
-              {/* The stepper goes to 10, so what the buyer owes stopped being
-                  obvious the moment it left 1. */}
-              <div className="flex items-baseline gap-2 lg:justify-between">
-                <span className="text-sm text-ink-600">{t("product_subtotal")}</span>
-                <span className="text-lg font-bold tabular-nums text-ink-900">{formatRupiah(product.price * (isDigital ? 1 : qty))}</span>
-              </div>
-            </div>
-            <div className="grid grid-cols-2 gap-2 lg:grid-cols-1 lg:gap-3">
-              <Button
-                size="lg"
-                className="w-full px-3 text-[13px] lg:px-6 lg:text-base"
-                disabled={addToCart.isPending || (soldOutExam && !alreadyInCart)}
-                onClick={() => alreadyInCart ? router.push("/cart") : handleAdd()}
-              >
-                <ShoppingCart className="hidden size-4 lg:block" />
-                {alreadyInCart ? t("product_view_cart") : t("product_add_cart")}
-              </Button>
-              <Button
-                size="lg"
-                variant="secondary"
-                className="w-full px-3 text-[13px] lg:px-6 lg:text-base"
-                disabled={addToCart.isPending || soldOutExam}
-                onClick={() => handleAdd(() => router.push("/cart"))}
-              >
-                {t("product_buy_now")}
-              </Button>
-            </div>
-          </div>
-        </aside>
       </div>
     </div>
   );
