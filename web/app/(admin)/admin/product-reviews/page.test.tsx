@@ -65,4 +65,11 @@ describe("admin product reviews", () => {
     expect(JSON.parse(calls.find((c) => c.init?.method === "PATCH")!.init!.body as string)).toEqual({ status: "hidden" });
     await waitFor(() => expect(calls.filter((c) => !c.init?.method).length).toBeGreaterThan(before));
   });
+
+  it("links each review to its product page, at the reviews section, in a new tab", async () => {
+    renderPage();
+    const link = await screen.findByRole("link", { name: /Medali IKLC/ });
+    expect(link).toHaveAttribute("href", "/catalog/p1#ulasan");
+    expect(link).toHaveAttribute("target", "_blank");
+  });
 });

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
-import { MessageSquareText, Star } from "lucide-react";
+import { ExternalLink, MessageSquareText, Star } from "lucide-react";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { ListToolbar, type ListToolbarValue } from "@/components/admin/ListToolbar";
 import { Badge } from "@/components/ui/badge";
@@ -35,7 +35,16 @@ function ReviewRow({ review, pending, onToggle }: { review: AdminProductReview; 
   return (
     <article aria-label={`Ulasan ${review.product_name} oleh ${review.reviewer_name}`} className="md-card-outlined flex flex-col gap-2 p-4 text-[13px]">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <b className="text-ink-900">{review.product_name}</b>
+        <a
+          href={`/catalog/${review.product_id}#ulasan`}
+          target="_blank"
+          rel="noreferrer"
+          className="inline-flex items-center gap-1 font-bold text-ink-900 hover:text-brand-600 hover:underline"
+        >
+          {review.product_name}
+          <ExternalLink className="size-3.5 text-ink-600" aria-hidden />
+          <span className="sr-only">(buka halaman produk di tab baru)</span>
+        </a>
         <Stars rating={review.rating} />
         <span className="text-ink-600">{review.reviewer_name}</span>
         <span className="text-ink-600">{new Date(review.created_at).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" })}</span>
