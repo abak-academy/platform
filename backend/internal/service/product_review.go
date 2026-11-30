@@ -4,8 +4,11 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"unicode/utf8"
+
+	"github.com/google/uuid"
 
 	"akademi-bimbel/internal/model"
 	"akademi-bimbel/internal/repository"
@@ -115,14 +118,25 @@ func (s *Service) UpsertMyProductReview(ctx context.Context, userID, productID s
 	return s.storeRepo.UpsertReview(ctx, uid, pid, rating, comment)
 }
 
-func (s *Service) AdminListProductReviews(ctx context.Context, status, q string, limit, offset int) ([]model.AdminReviewRow, int, error) {
-	if status != "" && status != "published" && status != "hidden" {
+var reviewProductTypes = []string{"book", "course", "exam", "merchandise", "medal"}
+
+func (s *Service) AdminListProductReviews(ctx context.Context, f model.AdminReviewFilter, limit, offset int) ([]model.AdminReviewRow, int, error) {
+	if f.Status != "" && f.Status != "published" && f.Status != "hidden" {
 		return nil, 0, fmt.Errorf("%w: status must be published or hidden", ErrValidation)
 	}
+	if f.ProductType != "" && !slices.Contains(reviewProductTypes, f.ProductType) {
+		return nil, 0, fmt.Errorf("%w: product_type must be one of %s", ErrValidation, strings.Join(reviewProductTypes, ", "))
+	}
+	if f.ProductID != "" {
+		if _, err := uuid.Parse(f.ProductID); err != nil {
+			return nil, 0, fmt.Errorf("%w: product_id must be a UUID", ErrValidation)
+		}
+	}
+	f.Q = strings.TrimSpace(f.Q)
 	if limit <= 0 {
 		limit = 20
 	}
-	return s.storeRepo.AdminListReviews(ctx, status, strings.TrimSpace(q), min(limit, 100), max(offset, 0))
+	return s.storeRepo.AdminListReviews(ctx, f, min(limit, 100), max(offset, 0))
 }
 
 func (s *Service) AdminSetProductReviewStatus(ctx context.Context, id, status string) (model.AdminReviewRow, error) {

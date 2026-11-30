@@ -125,14 +125,16 @@ func scanAdminReview(row interface{ Scan(dest ...any) error }, v *model.AdminRev
 	return row.Scan(&v.ID, &v.ProductID, &v.ProductName, &v.ProductType, &v.ProductImage, &v.ProductPrice, &v.ProductStock, &v.ProductStockLimited, &v.Rating, &v.Comment, &v.ReviewerName, &v.Status, &v.CreatedAt)
 }
 
-func (r *Repository) AdminListReviews(ctx context.Context, status, q string, limit, offset int) ([]model.AdminReviewRow, int, error) {
+func (r *Repository) AdminListReviews(ctx context.Context, f model.AdminReviewFilter, limit, offset int) ([]model.AdminReviewRow, int, error) {
 	const where = ` WHERE ($1 = '' OR v.status = $1)
-   AND ($2 = '' OR v.comment ILIKE '%' || $2 || '%' OR p.name ILIKE '%' || $2 || '%' OR u.name ILIKE '%' || $2 || '%')`
+   AND ($2 = '' OR v.comment ILIKE '%' || $2 || '%' OR p.name ILIKE '%' || $2 || '%' OR u.name ILIKE '%' || $2 || '%')
+   AND ($3 = '' OR p.type = $3)
+   AND ($4 = '' OR v.product_id::text = $4)`
 	var total int
-	if err := r.pool.QueryRow(ctx, `SELECT COUNT(*)`+adminReviewFrom+where, status, q).Scan(&total); err != nil {
+	if err := r.pool.QueryRow(ctx, `SELECT COUNT(*)`+adminReviewFrom+where, f.Status, f.Q, f.ProductType, f.ProductID).Scan(&total); err != nil {
 		return nil, 0, err
 	}
-	rows, err := r.pool.Query(ctx, `SELECT `+adminReviewCols+adminReviewFrom+where+` ORDER BY v.created_at DESC, v.id LIMIT $3 OFFSET $4`, status, q, limit, offset)
+	rows, err := r.pool.Query(ctx, `SELECT `+adminReviewCols+adminReviewFrom+where+` ORDER BY v.created_at DESC, v.id LIMIT $5 OFFSET $6`, f.Status, f.Q, f.ProductType, f.ProductID, limit, offset)
 	if err != nil {
 		return nil, 0, err
 	}

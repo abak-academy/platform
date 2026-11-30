@@ -5,6 +5,7 @@ import (
 	"strconv"
 
 	"akademi-bimbel/internal/infra"
+	"akademi-bimbel/internal/model"
 	"github.com/labstack/echo/v4"
 )
 
@@ -55,7 +56,9 @@ func (h *Handler) UpsertMyProductReview(c echo.Context) error {
 func (h *Handler) AdminListProductReviews(c echo.Context) error {
 	limit, _ := strconv.Atoi(c.QueryParam("limit"))
 	offset, _ := strconv.Atoi(c.QueryParam("offset"))
-	rows, total, err := h.svc.AdminListProductReviews(c.Request().Context(), c.QueryParam("status"), c.QueryParam("q"), limit, offset)
+	rows, total, err := h.svc.AdminListProductReviews(c.Request().Context(), model.AdminReviewFilter{
+		Status: c.QueryParam("status"), Q: c.QueryParam("q"), ProductType: c.QueryParam("product_type"), ProductID: c.QueryParam("product_id"),
+	}, limit, offset)
 	if err != nil {
 		return mapServiceError(c, err)
 	}

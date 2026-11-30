@@ -10,7 +10,16 @@ vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 beforeAll(() => {
   globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} };
+  Element.prototype.hasPointerCapture = vi.fn(() => false);
+  Element.prototype.releasePointerCapture = vi.fn();
+  Element.prototype.scrollIntoView = vi.fn();
 });
+
+const products = [
+  { id: "p1", type: "medal", name: "Medali IKLC", price: 150000 },
+  { id: "p3", type: "medal", name: "Medali INYSIA", price: 150000 },
+  { id: "p2", type: "merchandise", name: "Kaos KREASI", price: 65000 },
+];
 
 const reviews: AdminProductReview[] = [
   { id: "r1", product_id: "p1", product_name: "Medali IKLC", product_type: "medal", product_image_url: "", product_price: 150000, product_stock: 50, product_stock_limited: true, rating: 5, comment: "Bagus sekali", reviewer_name: "Budi", status: "published", created_at: "2026-11-01T03:00:00Z" },
@@ -23,6 +32,7 @@ beforeEach(() => {
   calls = [];
   vi.spyOn(api, "authFetch").mockImplementation((async (path: string, init?: RequestInit) => {
     calls.push({ path, init });
+    if (path.startsWith("/admin/products")) return { data: products };
     if (init?.method === "PATCH") return { ...reviews[0], status: "hidden" };
     return { data: reviews, total: 2 };
   }) as typeof api.authFetch);
@@ -46,7 +56,7 @@ describe("admin product reviews", () => {
     expect(row.querySelector('[aria-label="Rating 5 dari 5"]')).not.toBeNull();
     expect(row).toHaveTextContent("Sembunyikan");
     expect(screen.getByRole("article", { name: "Ulasan Kaos KREASI oleh Sari" })).toHaveTextContent("Tampilkan");
-    expect(calls[0].path).toBe("/admin/product-reviews?limit=20&offset=0");
+    expect(calls.find((c) => c.path.startsWith("/admin/product-reviews"))?.path).toBe("/admin/product-reviews?limit=20&offset=0");
   });
 
   it("sends the search text in the query string", async () => {
@@ -94,5 +104,36 @@ describe("admin product reviews", () => {
     expect(cols).toHaveLength(2);
     expect(cols[0].querySelectorAll("article")).toHaveLength(1);
     expect(cols[1].querySelectorAll("article")).toHaveLength(1);
+  });
+
+  const pick = async (field: string, name: string) => {
+    await userEvent.click(screen.getByRole("combobox", { name: field }));
+    await userEvent.click(await screen.findByRole("option", { name }));
+  };
+
+  it("filters by product type inside the Filter panel and only then offers products of that type", async () => {
+    renderPage();
+    await screen.findByRole("article", { name: "Ulasan Medali IKLC oleh Budi" });
+    await userEvent.click(screen.getByRole("button", { name: "Filter" }));
+    expect(screen.queryByRole("combobox", { name: "Produk" })).not.toBeInTheDocument();
+
+    await pick("Jenis produk", "Medali");
+    await waitFor(() => expect(calls.some((c) => c.path === "/admin/product-reviews?product_type=medal&limit=20&offset=0")).toBe(true));
+
+    await userEvent.click(screen.getByRole("combobox", { name: "Produk" }));
+    expect(await screen.findByRole("option", { name: "Medali INYSIA" })).toBeInTheDocument();
+    expect(screen.queryByRole("option", { name: "Kaos KREASI" })).not.toBeInTheDocument();
+  });
+
+  it("filters to one product and drops it when the type changes", async () => {
+    renderPage();
+    await screen.findByRole("article", { name: "Ulasan Medali IKLC oleh Budi" });
+    await userEvent.click(screen.getByRole("button", { name: "Filter" }));
+    await pick("Jenis produk", "Merchandise");
+    await pick("Produk", "Kaos KREASI");
+    await waitFor(() => expect(calls.some((c) => c.path === "/admin/product-reviews?product_type=merchandise&product_id=p2&limit=20&offset=0")).toBe(true));
+
+    await pick("Jenis produk", "Medali");
+    await waitFor(() => expect(calls.at(-1)?.path).toBe("/admin/product-reviews?product_type=medal&limit=20&offset=0"));
   });
 });

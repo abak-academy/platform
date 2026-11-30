@@ -1,11 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { ExternalLink, MessageSquareText, Package, Star } from "lucide-react";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { ListToolbar, type ListToolbarValue } from "@/components/admin/ListToolbar";
 import { Badge } from "@/components/ui/badge";
+import { useAdminProducts } from "@/lib/hooks/admin-products";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -28,6 +29,8 @@ const LONG_COMMENT = 180;
 const FILTERS = [
   { key: "status", label: "Status", options: [{ value: "published", label: "Tampil" }, { value: "hidden", label: "Disembunyikan" }] },
 ];
+
+const TYPE_OPTIONS = ["book", "merchandise", "medal", "course", "exam"];
 
 function Stars({ rating }: { rating: number }) {
   return (
@@ -97,7 +100,20 @@ export default function AdminProductReviewsPage() {
   const [offset, setOffset] = useState(0);
   const q = toolbar.q.trim();
   const status = toolbar.filters.status;
-  const { data, isLoading, isError, error } = useAdminProductReviews({ status, q, limit: PAGE_SIZE, offset });
+  const type = toolbar.filters.type ?? "";
+  const productId = toolbar.filters.product ?? "";
+  const { data: allProducts } = useAdminProducts();
+  const { data, isLoading, isError, error } = useAdminProductReviews({ status, q, product_type: type, product_id: productId, limit: PAGE_SIZE, offset });
+  // The product list only appears once a type is chosen and is narrowed to it, which keeps the dropdown short.
+  const filters = useMemo(() => {
+    const base = [
+      FILTERS[0],
+      { key: "type", label: "Jenis produk", options: TYPE_OPTIONS.map((t) => ({ value: t, label: TYPE_LABEL[t] })) },
+    ];
+    if (!type) return base;
+    const options = (allProducts ?? []).filter((p) => p.type === type).map((p) => ({ value: p.id, label: p.name }));
+    return [...base, { key: "product", label: "Produk", options }];
+  }, [type, allProducts]);
   const setStatus = useSetProductReviewStatus();
   const rows = data?.data ?? [];
   const total = data?.total ?? 0;
@@ -122,15 +138,16 @@ export default function AdminProductReviewsPage() {
         variant="standalone"
         value={toolbar}
         onChange={(v) => {
-          setToolbar(v);
+          const filters = { ...v.filters };
+          if (filters.type !== toolbar.filters.type) delete filters.product;
+          setToolbar({ ...v, filters });
           setOffset(0);
         }}
-        filters={FILTERS}
+        filters={filters}
         count={total}
         unit="ulasan"
         searchPlaceholder="Cari komentar, produk, atau pembeli"
       />
-
       {isLoading && (
         <div className="flex flex-col gap-3">
           {Array.from({ length: 3 }).map((_, i) => (
@@ -147,7 +164,7 @@ export default function AdminProductReviewsPage() {
 
       {!isLoading && !isError &&
         (rows.length === 0 ? (
-          <EmptyState framed icon={MessageSquareText} title="Belum ada ulasan" text={q || status ? "Ubah pencarian atau filter." : "Ulasan pembeli akan muncul di sini."} />
+          <EmptyState framed icon={MessageSquareText} title="Belum ada ulasan" text={q || status || type || productId ? "Ubah pencarian atau filter." : "Ulasan pembeli akan muncul di sini."} />
         ) : (
           <>
             <div className="grid items-start gap-3 lg:grid-cols-2">

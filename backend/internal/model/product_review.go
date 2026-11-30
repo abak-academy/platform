@@ -53,6 +53,13 @@ type AdminReviewRow struct {
 	CreatedAt           time.Time `json:"created_at"`
 }
 
+type AdminReviewFilter struct {
+	Status      string
+	Q           string
+	ProductType string
+	ProductID   string
+}
+
 type ProductStats struct {
 	SoldCount   int
 	RatingAvg   float64

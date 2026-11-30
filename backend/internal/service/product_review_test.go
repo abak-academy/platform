@@ -236,18 +236,32 @@ func TestAdminProductReviews_FilterAndPatch(t *testing.T) {
 		t.Fatalf("upsert: %v", err)
 	}
 
-	rows, total, err := svc.AdminListProductReviews(ctx, "published", r.Comment, 0, 0)
+	rows, total, err := svc.AdminListProductReviews(ctx, model.AdminReviewFilter{Status: "published", Q: r.Comment}, 0, 0)
 	if err != nil || total != 1 || len(rows) != 1 || rows[0].ProductName != p.Name || rows[0].ReviewerName != "Zed Zulu" {
 		t.Fatalf("list = %+v total=%d err=%v", rows, total, err)
 	}
 	if rows[0].ProductType != p.Type || rows[0].ProductPrice != p.Price || rows[0].ProductStock != p.Stock {
 		t.Fatalf("product info = %q %d %d, want %q %d %d", rows[0].ProductType, rows[0].ProductPrice, rows[0].ProductStock, p.Type, p.Price, p.Stock)
 	}
+	for name, f := range map[string]model.AdminReviewFilter{
+		"type match":    {Q: r.Comment, ProductType: p.Type},
+		"product match": {Q: r.Comment, ProductID: p.ID},
+	} {
+		if _, n, err := svc.AdminListProductReviews(ctx, f, 0, 0); err != nil || n != 1 {
+			t.Fatalf("%s: total=%d err=%v, want 1", name, n, err)
+		}
+	}
+	if _, n, _ := svc.AdminListProductReviews(ctx, model.AdminReviewFilter{Q: r.Comment, ProductType: "course"}, 0, 0); p.Type != "course" && n != 0 {
+		t.Fatalf("type course total = %d, want 0", n)
+	}
+	if _, _, err := svc.AdminListProductReviews(ctx, model.AdminReviewFilter{ProductType: "bogus"}, 0, 0); !errors.Is(err, ErrValidation) {
+		t.Fatalf("bogus type err = %v, want ErrValidation", err)
+	}
 	row, err := svc.AdminSetProductReviewStatus(ctx, r.ID, "hidden")
 	if err != nil || row.Status != "hidden" || row.ID != r.ID {
 		t.Fatalf("patch = %+v err = %v", row, err)
 	}
-	if _, total, _ := svc.AdminListProductReviews(ctx, "published", r.Comment, 0, 0); total != 0 {
+	if _, total, _ := svc.AdminListProductReviews(ctx, model.AdminReviewFilter{Status: "published", Q: r.Comment}, 0, 0); total != 0 {
 		t.Fatalf("published total after hide = %d, want 0", total)
 	}
 	if _, err := svc.AdminSetProductReviewStatus(ctx, r.ID, "bogus"); !errors.Is(err, ErrValidation) {

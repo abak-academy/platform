@@ -24,6 +24,8 @@ export interface AdminProductReview {
 export interface AdminProductReviewsParams {
   status?: string;
   q?: string;
+  product_type?: string;
+  product_id?: string;
   limit: number;
   offset: number;
 }
@@ -40,6 +42,8 @@ export function useAdminProductReviews(params: AdminProductReviewsParams) {
       const sp = new URLSearchParams();
       if (params.status) sp.set("status", params.status);
       if (params.q) sp.set("q", params.q);
+      if (params.product_type) sp.set("product_type", params.product_type);
+      if (params.product_id) sp.set("product_id", params.product_id);
       sp.set("limit", String(params.limit));
       sp.set("offset", String(params.offset));
       return authFetch<{ data: AdminProductReview[]; total: number }>(`/admin/product-reviews?${sp}`);
