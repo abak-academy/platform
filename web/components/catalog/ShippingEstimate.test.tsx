@@ -57,6 +57,22 @@ describe("ShippingEstimate", () => {
     expect(items[1]).toHaveTextContent("Estimasi 3 hari");
   });
 
+  it("shows the route animation while quoting and the fastest estimate once rates arrive", async () => {
+    state.isPending = true;
+    const { rerender } = render(<ShippingEstimate weightGrams={300} qty={1} />);
+    await open();
+    expect(screen.getByRole("status")).toHaveTextContent(/mencari kurir/i);
+
+    state.isPending = false;
+    state.data = [
+      { courier: "JNE", service: "REG", estimated_days: 3, price: 18000 },
+      { courier: "SiCepat", service: "BEST", estimated_days: 2, price: 22000 },
+    ];
+    rerender(<ShippingEstimate weightGrams={300} qty={1} />);
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    expect(screen.getByText("Tiba paling cepat 2 hari")).toBeInTheDocument();
+  });
+
   it("says shipping is calculated at checkout when the weight is unknown and offers no form", async () => {
     render(<ShippingEstimate qty={1} />);
     await open();

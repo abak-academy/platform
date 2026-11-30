@@ -7,6 +7,29 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { useShippingQuote } from "@/lib/hooks/shipping";
 import { useTranslation } from "@/lib/i18n";
 import { formatRupiah } from "@/lib/format";
+import { cn } from "@/lib/utils";
+
+function ShipRoute({ postal, moving }: { postal: string; moving: boolean }) {
+  const { t } = useTranslation();
+  return (
+    <div aria-hidden className="mt-3 flex items-center gap-2 text-[11px] text-ink-600">
+      <span className="flex w-14 flex-col items-center gap-1 text-center leading-tight">
+        <span className="size-2.5 rounded-full bg-brand-600" />
+        {t("product_ship_from")}
+      </span>
+      <span className="relative h-6 flex-1">
+        <span className="absolute inset-x-0 top-1/2 border-t-2 border-dashed border-line" />
+        <span className={cn("absolute top-1/2 -translate-y-1/2 text-brand-600", moving ? "ship-drive" : "right-0")}>
+          <Truck className="size-5" />
+        </span>
+      </span>
+      <span className="flex w-14 flex-col items-center gap-1 text-center leading-tight">
+        <span className={cn("size-2.5 rounded-full bg-ember-600", moving && "ship-ping")} />
+        {postal}
+      </span>
+    </div>
+  );
+}
 
 export function ShippingEstimate({ weightGrams, qty }: { weightGrams?: number; qty: number }) {
   const { t } = useTranslation();
@@ -15,6 +38,7 @@ export function ShippingEstimate({ weightGrams, qty }: { weightGrams?: number; q
   const totalGrams = (weightGrams ?? 0) * qty;
   const valid = /^\d{5}$/.test(postal);
   const rates = quote.data ? [...quote.data].sort((a, b) => a.price - b.price) : undefined;
+  const fastest = rates?.reduce<number>((m, r) => (r.estimated_days > 0 && (m === 0 || r.estimated_days < m) ? r.estimated_days : m), 0) ?? 0;
 
   return (
     <Popover>
@@ -62,19 +86,31 @@ export function ShippingEstimate({ weightGrams, qty }: { weightGrams?: number; q
           <p className="mt-2 text-ink-600">{t("product_ship_no_weight")}</p>
         )}
 
+        {quote.isPending && (
+          <>
+            <ShipRoute postal={postal} moving />
+            <p role="status" className="mt-1 text-center text-xs text-ink-600">{t("product_ship_checking")}</p>
+          </>
+        )}
+        {rates && rates.length > 0 && !quote.isPending && (
+          <>
+            <ShipRoute postal={postal} moving={false} />
+            {fastest > 0 && <p className="ship-rise mt-1 text-center text-xs font-semibold text-ink-900">{t("product_ship_fastest").replace("{n}", String(fastest))}</p>}
+          </>
+        )}
         {quote.isError && <p role="alert" className="mt-3 text-ink-700">{t("product_ship_unavailable")}</p>}
         {rates && rates.length === 0 && <p className="mt-3 text-ink-700">{t("product_ship_empty")}</p>}
         {rates && rates.length > 0 && (
           <ul className="mt-3 divide-y divide-line rounded-lg border border-line">
-            {rates.map((r) => (
-              <li key={`${r.courier}-${r.service}`} className="flex items-center justify-between gap-3 px-3 py-2">
+            {rates.map((r, i) => (
+              <li key={`${r.courier}-${r.service}`} style={{ animationDelay: `${i * 70}ms` }} className="ship-rise flex items-center justify-between gap-3 px-3 py-2">
                 <span className="min-w-0">
                   <span className="block truncate font-medium text-ink-900">
                     {r.courier} {r.service}
                   </span>
                   {r.estimated_days > 0 && <span className="text-xs text-ink-600">{t("product_ship_days").replace("{n}", String(r.estimated_days))}</span>}
                 </span>
-                <span className="shrink-0 font-bold tabular-nums text-ink-900">{formatRupiah(r.price)}</span>
+                <span className="shrink-0 font-bold tabular-nums text-ember-600">{formatRupiah(r.price)}</span>
               </li>
             ))}
           </ul>

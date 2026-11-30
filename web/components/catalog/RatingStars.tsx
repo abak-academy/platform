@@ -19,7 +19,7 @@ export function RatingStars({ value, size = 14, className }: { value: number; si
           <span key={n} aria-hidden className="relative inline-block" style={{ width: size, height: size }}>
             <Star width={size} height={size} className="absolute inset-0 text-ink-600/40" />
             <span data-testid="star-fill" className="absolute inset-y-0 left-0 overflow-hidden" style={{ width: `${fill}%` }}>
-              <Star width={size} height={size} className="fill-warning text-warning" />
+              <Star width={size} height={size} className="fill-gold-600 text-gold-600" />
             </span>
           </span>
         );
@@ -54,7 +54,7 @@ export function StarPicker({ value, onChange, label }: { value: number; onChange
           }}
           className="rounded p-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
-          <Star className={cn("size-6", n <= shown ? "fill-warning text-warning" : "text-ink-600/40")} aria-hidden />
+          <Star className={cn("size-6", n <= shown ? "fill-gold-600 text-gold-600" : "text-ink-600/40")} aria-hidden />
         </button>
       ))}
     </div>

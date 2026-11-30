@@ -212,7 +212,7 @@ export default function ProductDetailPage({
                 <h1 className="font-[family-name:var(--font-display)] text-xl font-bold leading-tight tracking-[-0.01em] text-ink-900 md:text-[24px]">
                   {product.name}
                 </h1>
-                <p className="font-[family-name:var(--font-display)] text-[26px] font-extrabold leading-none text-ink-900">
+                <p className="font-[family-name:var(--font-display)] text-[26px] font-extrabold leading-none text-ember-600">
                   {formatRupiah(product.price)}
                 </p>
                 {((product.rating_count ?? 0) > 0 || (product.sold_count ?? 0) >= SOLD_COUNT_MIN) && (
@@ -272,11 +272,11 @@ export default function ProductDetailPage({
                 {/* mobile: stepper | total, then the actions; md: stepper, then
                     total, then the actions; lg: stepper, then total and both
                     actions on one row. */}
-                <div className="mx-auto grid max-w-xl grid-cols-2 items-center gap-x-3 gap-y-3 md:mx-0 md:max-w-none md:grid-cols-2 lg:grid-cols-[auto_auto_1fr] lg:items-end lg:gap-x-5">
+                <div className="mx-auto grid max-w-xl grid-cols-2 items-center gap-x-3 gap-y-3 md:mx-0 md:max-w-none md:grid-cols-2 lg:flex lg:flex-wrap lg:items-end lg:justify-end lg:gap-x-4">
                   {!alreadyInCart && !isDigital ? (
                     <div className="flex items-center gap-3 md:col-span-2 lg:col-span-1 lg:flex-col lg:items-start lg:gap-1.5">
                       <span className="hidden text-xs text-ink-600 md:inline md:text-[13px] lg:text-xs">{t("product_qty_label")}</span>
-                      <div className="inline-flex items-center rounded-xl border border-line bg-surface p-1 lg:h-11">
+                      <div className="inline-flex items-center rounded-xl border border-line bg-surface p-1 lg:h-10">
                         <button type="button" aria-label={t("product_qty_label")} onClick={() => setQty((q) => Math.max(1, q - 1))} disabled={qty <= 1} className={stepper}>
                           <Minus className="size-4" />
                         </button>
@@ -293,12 +293,12 @@ export default function ProductDetailPage({
                       obvious the moment it left 1. */}
                   <div className="flex flex-col items-end leading-tight md:items-start lg:gap-1.5">
                     <span className="text-xs text-ink-600 md:text-[13px] lg:text-xs">{t("product_total")}</span>
-                    <span className="text-lg font-bold tabular-nums text-ink-900 md:text-xl lg:flex lg:h-11 lg:items-center">{formatRupiah(product.price * (isDigital ? 1 : qty))}</span>
+                    <span className="text-lg font-extrabold tabular-nums text-ember-600 md:text-xl lg:flex lg:h-10 lg:items-center">{formatRupiah(product.price * (isDigital ? 1 : qty))}</span>
                   </div>
-                  <div className="col-span-2 grid grid-cols-2 gap-2 md:grid-cols-1 lg:col-span-1 lg:grid-cols-2 lg:gap-3">
+                  <div className="col-span-2 grid grid-cols-2 gap-2 md:grid-cols-1 lg:col-span-1 lg:flex lg:gap-2">
                     <Button
                       variant="ghost"
-                      className="h-11 w-full rounded-xl bg-brand-50 px-3 text-[13px] text-brand-700 hover:bg-brand-100"
+                      className="h-11 w-full rounded-xl bg-brand-50 px-3 text-[13px] text-brand-700 hover:bg-brand-100 lg:h-10 lg:w-auto lg:px-4"
                       disabled={addToCart.isPending || (soldOutExam && !alreadyInCart)}
                       onClick={() => alreadyInCart ? router.push("/cart") : handleAdd()}
                     >
@@ -307,7 +307,7 @@ export default function ProductDetailPage({
                     </Button>
                     <Button
                       variant="dark"
-                      className="h-11 w-full rounded-xl px-3 text-[13px] shadow-none hover:translate-y-0"
+                      className="h-11 w-full rounded-xl px-3 text-[13px] shadow-none hover:translate-y-0 lg:h-10 lg:w-auto lg:px-5"
                       disabled={addToCart.isPending || soldOutExam}
                       onClick={() => handleAdd(() => router.push("/cart"))}
                     >
