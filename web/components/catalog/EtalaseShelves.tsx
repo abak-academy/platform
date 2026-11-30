@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, Layers } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { ProductCard, TONES, TYPE_META, type CardTone } from "@/components/catalog/ProductCard";
 import { useTranslation } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -36,13 +36,13 @@ function Shelf({ shelf, priority }: { shelf: ShelfData; priority: boolean }) {
     <section id={shelf.id} aria-label={shelf.title} className="flex scroll-mt-40 flex-col gap-4">
       <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-line pb-3">
         <div className="flex min-w-0 items-center gap-3">
-          <ToneTile shelf={shelf} className="size-10 rounded-xl" />
+          <ToneTile shelf={shelf} className="size-8 rounded-lg" />
           <div className="min-w-0">
-            <h2 className="type-h2 text-ink-900">{shelf.title}</h2>
-            {shelf.text && <p className="type-body-sm text-ink-600">{shelf.text}</p>}
+            <h2 className="text-[19px] font-bold leading-tight tracking-[-0.01em] text-ink-900">{shelf.title}</h2>
+            {shelf.text && <p className="text-[12.5px] text-ink-600">{shelf.text}</p>}
           </div>
         </div>
-        <span className="type-label text-ink-600 tabular-nums">{t("catalog_shelf_count").replace("{n}", String(shelf.items.length))}</span>
+        <span className="text-[13px] font-medium text-ink-600 tabular-nums">{t("catalog_shelf_count").replace("{n}", String(shelf.items.length))}</span>
       </header>
       <div data-reveal-grid className={SHELF_GRID}>
         {shelf.items.map((p, i) => (
@@ -82,22 +82,10 @@ function useActiveShelf(shelves: ShelfData[]) {
 
 function ShelfLegend({ shelves, active, onJump }: { shelves: ShelfData[]; active?: string; onJump: (id: string) => void }) {
   const { t } = useTranslation();
-  const total = shelves.reduce((n, s) => n + s.items.length, 0);
   return (
-    <nav
-      aria-label={t("catalog_shelf_nav")}
-      className="sticky top-28 hidden self-start rounded-2xl border border-line bg-gradient-to-b from-brand-50 to-surface p-3 shadow-[var(--sh-sm)] lg:block"
-    >
-      <div className="mb-3 flex items-center gap-2.5 px-1">
-        <span className="flex size-8 items-center justify-center rounded-lg bg-brand-600 text-white">
-          <Layers className="size-4" aria-hidden />
-        </span>
-        <div className="min-w-0 leading-tight">
-          <p className="type-label text-ink-900">{t("catalog_shelf_nav")}</p>
-          <p className="text-xs text-ink-600 tabular-nums">{t("catalog_shelf_count").replace("{n}", String(total))}</p>
-        </div>
-      </div>
-      <ul className="flex flex-col gap-1">
+    <nav aria-label={t("catalog_shelf_nav")} className="sticky top-28 hidden self-start lg:block">
+      <p className="mb-2 px-2.5 font-mono text-[10.5px] font-semibold uppercase tracking-[.12em] text-ink-600">{t("catalog_shelf_nav")}</p>
+      <ul className="flex flex-col gap-0.5">
         {shelves.map((s) => {
           const on = active === s.id;
           return (
@@ -107,14 +95,13 @@ function ShelfLegend({ shelves, active, onJump }: { shelves: ShelfData[]; active
                 aria-current={on ? "true" : undefined}
                 onClick={() => onJump(s.id)}
                 className={cn(
-                  "flex w-full items-center gap-2.5 rounded-xl border px-2 py-1.5 text-left text-sm transition-all",
-                  on ? "border-transparent bg-surface font-semibold text-ink-900 shadow-[var(--sh-sm)]" : "border-transparent text-ink-700 hover:bg-surface/70",
+                  "flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-[13px] transition-colors",
+                  on ? "bg-brand-50 font-semibold text-brand-800" : "text-ink-700 hover:bg-surface-sunken",
                 )}
-                style={on ? { boxShadow: `0 0 0 1.5px ${s.tone[1]}, 0 6px 14px -8px ${s.tone[1]}` } : undefined}
               >
-                <ToneTile shelf={s} className="size-7 rounded-lg" />
-                <span className="min-w-0 flex-1 leading-tight">{s.title}</span>
-                <span className="shrink-0 rounded-full bg-ink-900/5 px-2 text-xs tabular-nums text-ink-600">{s.items.length}</span>
+                <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ background: gradient(s.tone) }} />
+                <span className="min-w-0 flex-1 truncate">{s.title}</span>
+                <span className="shrink-0 text-xs tabular-nums text-ink-600">{s.items.length}</span>
               </button>
             </li>
           );
@@ -168,7 +155,7 @@ function ShelfNav({ shelves, active, onJump }: { shelves: ShelfData[]; active?: 
             aria-current={active === s.id ? "true" : undefined}
             onClick={() => onJump(s.id)}
             className={cn(
-              "type-label inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-[var(--radius-pill)] border-[1.5px] px-4",
+              "inline-flex h-8 shrink-0 text-[13px] font-semibold items-center gap-2 whitespace-nowrap rounded-[var(--radius-pill)] border-[1.5px] px-4",
               active === s.id ? "border-brand-600 bg-brand-600 text-white" : "border-line bg-surface text-ink-900 hover:border-brand-600",
             )}
           >
@@ -188,24 +175,23 @@ function ShelfNav({ shelves, active, onJump }: { shelves: ShelfData[]; active?: 
 export function EtalaseShelves({ etalase, products, embedded }: { etalase: ProductGrouping[]; products: Product[]; embedded: boolean }) {
   const { t } = useTranslation();
   const shelves: ShelfData[] = etalase
-    .map((e) => ({
+    .map((e, i) => ({
       id: `shelf-${e.id}`,
       title: e.name,
       text: e.description,
       items: products.filter((p) => p.grouping_id === e.id).sort((a, b) => (a.grouping_order ?? 0) - (b.grouping_order ?? 0)),
-      tone: NEUTRAL_TONE,
+      tone: TONES[i % TONES.length],
     }))
-    .filter((s) => s.items.length > 0)
-    .map((s, i) => ({ ...s, tone: TONES[i % TONES.length] }));
+    .filter((s) => s.items.length > 0);
   const shelved = new Set(shelves.flatMap((s) => s.items.map((p) => p.id)));
   const rest = products.filter((p) => !shelved.has(p.id));
   if (rest.length > 0) shelves.push({ id: OTHER_ID, title: t("catalog_shelf_other"), items: rest, tone: NEUTRAL_TONE });
 
   const { active, jump } = useActiveShelf(shelves);
-  const nav = shelves.length > 1 && !embedded;
+  const nav = shelves.length > 0 && !embedded;
 
   return (
-    <div className={cn("flex flex-col gap-6", nav && "lg:grid lg:grid-cols-[212px_minmax(0,1fr)] lg:items-start lg:gap-8")}>
+    <div className={cn("flex flex-col gap-6", nav && "lg:grid lg:grid-cols-[184px_minmax(0,1fr)] lg:items-start lg:gap-8")}>
       {nav && <ShelfNav shelves={shelves} active={active} onJump={jump} />}
       {nav && <ShelfLegend shelves={shelves} active={active} onJump={jump} />}
       <div className="flex min-w-0 flex-col gap-10">

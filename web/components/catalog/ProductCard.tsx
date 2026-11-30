@@ -92,13 +92,13 @@ export function ProductCard({ product, className, priority = false, tone }: Prod
           {label}
         </Badge>
       </div>
-      <div className="flex flex-1 flex-col gap-1.5 p-3.5">
-        {eyebrow && <p className="truncate font-mono text-[10.5px] font-semibold uppercase tracking-[.1em] text-ink-600">{eyebrow}</p>}
-        <h3 className="line-clamp-2 text-[14px] font-semibold leading-snug text-ink-900">{product.name}</h3>
+      <div className="flex flex-1 flex-col gap-1.5 p-3">
+        {eyebrow && <p className="truncate font-mono text-[10px] font-semibold uppercase tracking-[.1em] text-ink-600">{eyebrow}</p>}
+        <h3 className="line-clamp-2 text-[13px] font-semibold leading-snug text-ink-900">{product.name}</h3>
         <div className="mt-auto flex items-end justify-between gap-2 pt-2">
           <div className="min-w-0">
-            <b className="block font-[family-name:var(--font-display)] text-[16px] font-extrabold text-ink-900">{formatRupiah(product.price)}</b>
-            {stockText && <small className={cn("text-xs", stock! < 5 ? "text-danger" : "text-ink-600")}>{stockText}</small>}
+            <b className="block font-[family-name:var(--font-display)] text-[15px] font-extrabold text-ink-900">{formatRupiah(product.price)}</b>
+            {stockText && <small className={cn("text-[11.5px]", stock! < 5 ? "text-danger" : "text-ink-600")}>{stockText}</small>}
           </div>
           <span aria-hidden className="flex size-8 shrink-0 items-center justify-center rounded-full bg-brand-600 text-white transition-transform duration-300 group-hover:translate-x-0.5">
             <ArrowRight className="size-4" />
