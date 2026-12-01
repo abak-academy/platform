@@ -38,17 +38,17 @@ export function EventCarousel({ slides }: { slides: HeroSlide[] }) {
   const items = count
     ? slides.map((s, i) => {
         const img = fileUrl(s.imageUrl);
-        const open = s.phase === "open";
+        const phase = s.phase;
         return (
           <div key={s.slug} data-slide className={slideClass(i === active, i < active)} {...hide(i !== active)}>
             <div className="min-w-0">
               <span className={EYEBROW}>{s.eventName}</span>
-              <h2 className={TITLE}>{t(open ? "stu_home_carousel_open" : "stu_home_carousel_live")}</h2>
+              <h2 className={TITLE}>{t(`stu_home_carousel_${phase}`)}</h2>
               {s.blurb && <p className={BODY}>{s.blurb}</p>}
               <div className="flex flex-wrap items-center gap-2">
                 <Button asChild variant="light" className="px-[18px] text-[#14202b]">
                   <Link href={`/event#${encodeURIComponent(s.slug)}`}>
-                    {t(open ? "stu_home_carousel_cta_open" : "stu_home_carousel_cta_live")}
+                    {t(`stu_home_carousel_cta_${phase}`)}
                     <ArrowRight />
                   </Link>
                 </Button>

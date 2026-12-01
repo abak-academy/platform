@@ -40,7 +40,7 @@ export function shipmentSteps(order: Order): { key: ShipmentStepKey; reached: bo
 export interface HeroSlide {
   slug: string;
   eventName: string;
-  phase: "open" | "live";
+  phase: "open" | "live" | "soon";
   blurb: string;
   imageUrl: string | null;
   illustration: EventIllustration;
@@ -49,14 +49,15 @@ export interface HeroSlide {
 
 export function heroEvents(events: PublicEvent[], regs: RegistrationListItem[]): HeroSlide[] {
   const registered = new Set(regs.map((r) => r.exam_id));
-  return events.flatMap((ev) => {
+  const slides = events.flatMap((ev): HeroSlide[] => {
     const open = ev.open_editions.filter((ed) => !(ed.exam_ids.length > 0 && ed.exam_ids.every((id) => registered.has(id))));
-    if (open.length === 0) return [];
+    const upcoming = ev.open_editions.length === 0 && (ev.schedule ?? []).some((m) => m.state !== "done");
+    if (open.length === 0 && !upcoming) return [];
     return [
       {
         slug: ev.slug,
         eventName: ev.name,
-        phase: open.some((ed) => ed.phase === "live") ? ("live" as const) : ("open" as const),
+        phase: upcoming ? "soon" : open.some((ed) => ed.phase === "live") ? "live" : "open",
         blurb: ev.tagline || ev.levels_label,
         imageUrl: open.find((ed) => ed.image_url)?.image_url || null,
         illustration: ev.illustration as EventIllustration,
@@ -64,6 +65,7 @@ export function heroEvents(events: PublicEvent[], regs: RegistrationListItem[]):
       },
     ];
   });
+  return [...slides.filter((s) => s.phase !== "soon"), ...slides.filter((s) => s.phase === "soon")];
 }
 
 export function levelText(stages: string[], gradeMin: number | null, gradeMax: number | null, gradeWord: string): string {

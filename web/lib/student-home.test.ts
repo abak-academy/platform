@@ -138,6 +138,18 @@ describe("heroEvents", () => {
   });
 });
 
+describe("heroEvents upcoming", () => {
+  const ms = (state: string) => [{ label: "x", starts_on: "2027-01-01", ends_on: null, state }];
+  const ev = (slug: string, schedule: PublicEvent["schedule"], eds: PublicEdition[] = []) => ({ ...event(slug, eds), schedule });
+  it("adds an event with nothing open but a pending milestone as soon, after the open ones, and skips past events", () => {
+    const slides = heroEvents(
+      [ev("S", ms("upcoming")), ev("P", ms("done")), ev("N", []), ev("O", ms("ongoing"), [edition({ product_id: "o1" })])],
+      [],
+    );
+    expect(slides.map((s) => [s.slug, s.phase])).toEqual([["O", "open"], ["S", "soon"]]);
+  });
+});
+
 describe("levelText", () => {
   it("formats stage with a grade range", () => expect(levelText(["SD"], 4, 6, "Kelas")).toBe("SD · Kelas 4–6"));
   it("uses a single grade when min equals max", () => expect(levelText(["SMP"], 5, 5, "Kelas")).toBe("SMP · Kelas 5"));
