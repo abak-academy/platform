@@ -200,7 +200,7 @@ function PkgCard({ reg }: { reg: RegistrationListItem }) {
           </Link>
         </h3>
 
-        <dl className="grid grid-cols-3 divide-x divide-line rounded-[14px] bg-surface-sunken py-2.5">
+        <dl className="grid grid-cols-3 divide-x divide-line rounded-[14px] bg-surface-sunken py-3.5">
           <div className="min-w-0 px-3" title={reg.timer_mode === "per_test" ? t("examcard_timer_per_test") : t("examcard_timer_overall")}>
             <dd className="font-[family-name:var(--font-display)] text-lg leading-[normal] font-extrabold text-ink-900">
               {minutes != null ? `${minutes}′` : "—"}
@@ -220,10 +220,8 @@ function PkgCard({ reg }: { reg: RegistrationListItem }) {
         </dl>
 
         {access && (
-          <div className="flex min-h-[4.75rem] items-center gap-3 rounded-[14px] bg-surface-sunken p-3 text-[13px] leading-[1.45] text-ink-900">
-            <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700">
-              <CalendarDays className="size-8" aria-hidden />
-            </span>
+          <div className="flex items-center gap-3 rounded-[14px] bg-surface-sunken px-3 py-3.5 text-[13px] leading-[1.45] text-ink-900">
+            <CalendarDays className="size-8 shrink-0 text-brand-700" aria-hidden />
             {access.to && !access.sameDay ? (
               <dl className="grid min-w-0 grid-cols-[auto_1fr] gap-x-3 gap-y-0.5">
                 <dt className="font-mono text-[10px] leading-[1.9] font-semibold tracking-[0.12em] text-ink-600 uppercase">{t("examcard_access_start")}</dt>
