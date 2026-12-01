@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { isProfileComplete } from "@/lib/profile-completeness";
+import { useQueryClient } from "@tanstack/react-query";
+import { missingExamBiodataFields } from "@/lib/profile";
 import { ImageIcon, Loader2, Lock, Pencil } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
@@ -11,6 +12,7 @@ import {
   useProfile,
   useSchoolById,
   useUpdatePhoto,
+  studentsKeys,
   useUpdateProfile,
 } from "@/lib/hooks/students";
 import {
@@ -217,9 +219,11 @@ function ChangePasswordDialog({
 export default function ProfilePage() {
   const { t, lang } = useTranslation();
   const router = useRouter();
-  const [gated, setGated] = useState(false);
-  useEffect(() => setGated(new URLSearchParams(window.location.search).has("next")), []);
+  const qc = useQueryClient();
+  const [hasNext, setHasNext] = useState(false);
+  useEffect(() => setHasNext(new URLSearchParams(window.location.search).has("next")), []);
   const { data: profile, isLoading, isError, error, refetch } = useProfile();
+  const gated = hasNext && !isLoading && missingExamBiodataFields(profile).length > 0;
   const updateProfile = useUpdateProfile();
   const presign = usePresignUpload();
   const updatePhoto = useUpdatePhoto();
@@ -374,7 +378,11 @@ export default function ProfilePage() {
             setSession(token, rt, updated);
           }
           const next = new URLSearchParams(window.location.search).get("next");
-          if (next?.startsWith("/") && !next.startsWith("//") && isProfileComplete(updated)) router.push(next);
+          if (next && missingExamBiodataFields(updated).length === 0) {
+            qc.setQueryData(studentsKeys.profile(), updated);
+            const u = new URL(next, window.location.origin);
+            if (u.origin === window.location.origin) router.push(u.pathname + u.search + u.hash);
+          }
         },
         onError: (err) => {
           toast.error(err instanceof Error ? err.message : t("save_failed"));

@@ -33,6 +33,19 @@ describe("BrowseCompetitionsPage", () => {
     expect(screen.queryByText("Kelas5")).not.toBeInTheDocument();
   });
 
+  it("lets through a profile with no email but school, grade and dob", () => {
+    profileState = { data: { ...complete, email: "" }, isLoading: false };
+    render(<BrowseCompetitionsPage />);
+    expect(replace).not.toHaveBeenCalled();
+    expect(screen.getByText("Kelas5")).toBeInTheDocument();
+  });
+
+  it("labels the grade filter with the display name", () => {
+    profileState = { data: { ...complete, grade: 13 }, isLoading: false };
+    render(<BrowseCompetitionsPage />);
+    expect(screen.getByText(/\(S1\)/)).toBeInTheDocument();
+  });
+
   it("waits for the profile before deciding", () => {
     profileState = { data: undefined, isLoading: true };
     render(<BrowseCompetitionsPage />);

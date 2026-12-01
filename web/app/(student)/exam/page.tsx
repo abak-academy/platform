@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -74,7 +74,7 @@ export default function ExamPage() {
       ) : data && data.length > 0 ? (
         <>
           <PkgSection title={t("my_packages")} items={mine} />
-          <PkgSection title={t("free_packages")} items={free} collapsed />
+          <PkgSection title={t("free_packages")} items={free} collapsed={mine.length > 0} />
         </>
       ) : (
         !isError && <EmptyExam />
@@ -85,6 +85,7 @@ export default function ExamPage() {
 
 function PkgSection({ title, items, collapsed = false }: { title: string; items: RegistrationListItem[]; collapsed?: boolean }) {
   const [open, setOpen] = useState(!collapsed);
+  const gridId = useId();
   if (items.length === 0) return null;
   return (
     <section>
@@ -93,13 +94,13 @@ function PkgSection({ title, items, collapsed = false }: { title: string; items:
         <div className="flex items-center gap-2">
           <Badge variant="mute">{items.length}</Badge>
           {collapsed && (
-            <Button type="button" variant="ghost" size="sm" aria-expanded={open} aria-label={title} onClick={() => setOpen((o) => !o)}>
+            <Button type="button" variant="ghost" size="sm" aria-expanded={open} aria-controls={gridId} aria-label={title} onClick={() => setOpen((o) => !o)}>
               <ChevronDown className={cn("size-4 transition-transform", open && "rotate-180")} />
             </Button>
           )}
         </div>
       </div>
-      <div className={cn("grid grid-cols-[repeat(auto-fill,minmax(310px,1fr))] gap-4 max-[360px]:grid-cols-1", !open && "hidden")}>
+      <div id={gridId} className={cn("grid grid-cols-[repeat(auto-fill,minmax(310px,1fr))] gap-4 max-[360px]:grid-cols-1", !open && "hidden")}>
         {items.map((reg) => (
           <PkgCard key={reg.id} reg={reg} />
         ))}

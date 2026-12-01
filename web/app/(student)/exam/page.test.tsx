@@ -125,6 +125,24 @@ describe("ExamPage", () => {
     expect(screen.getByText("Paket saya")).toBeInTheDocument();
   });
 
+  it("collapses free packages behind an a11y toggle when the student has own packages", async () => {
+    render(<ExamPage />);
+    const toggle = await screen.findByRole("button", { name: "Paket gratis" });
+    const grid = document.getElementById(toggle.getAttribute("aria-controls")!)!;
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(grid).toHaveClass("hidden");
+    await userEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(grid).not.toHaveClass("hidden");
+  });
+
+  it("expands free packages when the student has no own packages", async () => {
+    registrationsState = { ...registrationsState, data: [freeUpcoming] };
+    render(<ExamPage />);
+    const title = await screen.findByText("Try Out UTBK Gratis #12");
+    expect(title.closest(".grid")).not.toHaveClass("hidden");
+  });
+
   it("translates copy when language is en", () => {
     uiStore = { lang: "en" };
     render(<ExamPage />);

@@ -12,7 +12,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useEventSeries } from "@/lib/hooks/event-series";
 import { useProfile } from "@/lib/hooks/students";
 import { useTranslation } from "@/lib/i18n";
-import { isProfileComplete } from "@/lib/profile-completeness";
+import { formatGrade } from "@/lib/grade";
+import { missingExamBiodataFields } from "@/lib/profile";
 import type { PublicEdition } from "@/lib/types";
 
 const ALL = "all";
@@ -24,7 +25,7 @@ export default function BrowseCompetitionsPage() {
   const { t, lang } = useTranslation();
   const router = useRouter();
   const { data: profile, isLoading: profileLoading } = useProfile();
-  const complete = isProfileComplete(profile);
+  const complete = missingExamBiodataFields(profile).length === 0;
   const { data: events, isLoading } = useEventSeries(lang);
   const [fEvent, setFEvent] = useState(ALL);
   const [fScope, setFScope] = useState(ALL);
@@ -83,7 +84,7 @@ export default function BrowseCompetitionsPage() {
             <FilterRow
               label={t("event_page_filter_grade")}
               value={myGrade ? "mine" : ALL}
-              options={[{ value: "mine", label: `${t("browse_my_grade")} (${grade})` }]}
+              options={[{ value: "mine", label: `${t("browse_my_grade")} (${formatGrade(grade)})` }]}
               onChange={(v) => setMyGrade(v === "mine")}
             />
           </div>
