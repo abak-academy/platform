@@ -181,7 +181,7 @@ describe("ExamPage", () => {
     const card = (await screen.findByText("Ujian Akhir Matematika")).closest("[data-slot='card']") as HTMLElement;
     expect(within(card).getByText("75′")).toBeInTheDocument();
     expect(within(card).getByText("Total waktu")).toBeInTheDocument();
-    expect(within(card).getByText("Timer per section")).toBeInTheDocument();
+    expect(within(card).getByTitle("Timer per section")).toBeInTheDocument();
     expect(within(card).getByText("3")).toBeInTheDocument();
     expect(within(card).getByText("60")).toBeInTheDocument();
     expect(within(card).getByText(/Section berurutan/)).toBeInTheDocument();
@@ -189,7 +189,7 @@ describe("ExamPage", () => {
     const free = (await screen.findByText("Try Out UTBK Gratis #12")).closest("[data-slot='card']") as HTMLElement;
     expect(within(free).getByText("90′")).toBeInTheDocument();
     expect(within(free).getByText("Waktu pengerjaan")).toBeInTheDocument();
-    expect(within(free).getByText("Satu timer ujian")).toBeInTheDocument();
+    expect(within(free).getByTitle("Satu timer ujian")).toBeInTheDocument();
     expect(within(free).getByText(/Bebas pindah section/)).toBeInTheDocument();
   });
 
@@ -709,11 +709,10 @@ describe("ExamPage card parity", () => {
     expect(within(card).getByRole("link", { name: "Lihat Detail" })).toHaveAttribute("data-variant", "outline");
   });
 
-  it("shows the access date on the left and hours on the right in WIB", async () => {
+  it("shows the access date and hours together in WIB", async () => {
     show({ ...base, scheduled_at: "2026-11-07T01:00:00Z", scheduled_end_at: "2026-11-07T03:00:00Z" });
     const card = await cardOf("Paket Parity");
-    expect(within(card).getByText("7 Nov 2026")).toBeInTheDocument();
-    expect(within(card).getByText(/08[.:]00.10[.:]00 WIB/)).toBeInTheDocument();
+    expect(within(card).getByText(/^7 Nov 2026, 08[.:]00.10[.:]00 WIB$/)).toBeInTheDocument();
   });
 
   it("states the attempt limit and the timer hint in the footer of a ready card", async () => {

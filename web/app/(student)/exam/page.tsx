@@ -12,6 +12,7 @@ import {
   LayoutGrid,
   Play,
   Plus,
+  RotateCcw,
   Trophy,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -192,89 +193,79 @@ function PkgCard({ reg }: { reg: RegistrationListItem }) {
         <StateBadge state={state} />
       </div>
 
-      <div className="flex flex-1 flex-col gap-3 p-4">
-        <h3 className="font-[family-name:var(--font-display)] text-[17px] leading-[1.35] font-bold tracking-[-0.02em] [overflow-wrap:anywhere]">
-          <Link href={detailHref} className="text-ink-900">
+      <div className="flex flex-1 flex-col gap-3 p-4 [&>p:last-child]:mt-auto">
+        <h3 className="line-clamp-2 min-h-[2.7em] font-[family-name:var(--font-display)] text-[17px] leading-[1.35] font-bold tracking-[-0.02em] [overflow-wrap:anywhere]">
+          <Link href={detailHref} title={reg.exam_title} className="text-ink-900">
             {reg.exam_title}
           </Link>
         </h3>
 
-        <dl className="grid grid-cols-3 gap-2">
-          <div className="min-w-0 rounded-[14px] bg-surface-sunken p-2.5">
+        <dl className="grid grid-cols-3 divide-x divide-line rounded-[14px] bg-surface-sunken py-2.5">
+          <div className="min-w-0 px-3" title={reg.timer_mode === "per_test" ? t("examcard_timer_per_test") : t("examcard_timer_overall")}>
             <dd className="font-[family-name:var(--font-display)] text-lg leading-[normal] font-extrabold text-ink-900">
               {minutes != null ? `${minutes}′` : "—"}
             </dd>
-            <dt className="text-[11px] leading-[1.4] text-ink-600">
+            <dt className="text-[11px] leading-[1.3] text-ink-600">
               {reg.timer_mode === "per_test" ? t("examcard_time_total") : t("examcard_time_overall")}
             </dt>
-            <dd className="text-[10.5px] leading-[1.4] text-ink-600">
-              {reg.timer_mode === "per_test" ? t("examcard_timer_per_test") : t("examcard_timer_overall")}
-            </dd>
           </div>
-          <div className="min-w-0 rounded-[14px] bg-surface-sunken p-2.5">
+          <div className="min-w-0 px-3">
             <dd className="font-[family-name:var(--font-display)] text-lg leading-[normal] font-extrabold text-ink-900">{reg.section_count}</dd>
-            <dt className="text-[11px] leading-[23.25px] text-ink-600">{t("examcard_sections")}</dt>
+            <dt className="text-[11px] leading-[1.3] text-ink-600">{t("examcard_sections")}</dt>
           </div>
-          <div className="min-w-0 rounded-[14px] bg-surface-sunken p-2.5">
+          <div className="min-w-0 px-3">
             <dd className="font-[family-name:var(--font-display)] text-lg leading-[normal] font-extrabold text-ink-900">{reg.question_count}</dd>
-            <dt className="text-[11px] leading-[23.25px] text-ink-600">{t("examcard_questions")}</dt>
+            <dt className="text-[11px] leading-[1.3] text-ink-600">{t("examcard_questions")}</dt>
           </div>
         </dl>
 
         {access && (
-          <div className="flex flex-wrap items-center gap-2 text-[13px] font-semibold text-ink-900">
-            <CalendarDays className="size-4 shrink-0" aria-hidden />
-            <span className="font-mono text-[10px] leading-[1.4] font-semibold tracking-[0.12em] text-ink-600 uppercase">
-              {t("examcard_access")}
-            </span>
-            {access.to && access.sameDay ? (
-              <>
-                <span>{access.from.date}</span>
-                <span className="ml-auto text-ink-600">
-                  {access.from.time}–{access.to.time} WIB
-                </span>
-              </>
-            ) : (
-              <>
-                <span>
-                  {access.from.date}, {access.from.time} WIB
-                </span>
-                {access.to && (
-                  <span className="ml-auto text-ink-600">
-                    {access.to.date}, {access.to.time} WIB
-                  </span>
-                )}
-              </>
-            )}
+          <div className="flex items-start gap-2 text-[13px] leading-[1.45] text-ink-900">
+            <CalendarDays className="mt-0.5 size-4 shrink-0 text-ink-600" aria-hidden />
+            <div className="min-w-0">
+              <span className="block font-mono text-[10px] leading-[1.4] font-semibold tracking-[0.12em] text-ink-600 uppercase">
+                {t("examcard_access")}
+              </span>
+              <span className="font-semibold">
+                {access.to && access.sameDay
+                  ? `${access.from.date}, ${access.from.time}–${access.to.time} WIB`
+                  : access.to
+                    ? `${access.from.date}, ${access.from.time} – ${access.to.date}, ${access.to.time} WIB`
+                    : `${access.from.date}, ${access.from.time} WIB`}
+              </span>
+            </div>
           </div>
         )}
 
-        <p className="flex items-center gap-1.5 text-[13px] text-ink-600">
+        <p
+          className="flex items-center gap-1.5 text-[13px] text-ink-600"
+          title={sequential ? t("examcard_nav_sequential_hint") : t("examcard_nav_free_hint")}
+        >
           {sequential ? (
             <ArrowRight className="size-4 shrink-0" aria-hidden />
           ) : (
             <LayoutGrid className="size-4 shrink-0" aria-hidden />
           )}
-          <span className="min-w-0">
-            {sequential ? t("examcard_nav_sequential") : t("examcard_nav_free")} —{" "}
-            {sequential ? t("examcard_nav_sequential_hint") : t("examcard_nav_free_hint")}
-          </span>
+          <span className="min-w-0 truncate">{sequential ? t("examcard_nav_sequential") : t("examcard_nav_free")}</span>
         </p>
       </div>
 
-      <div className="border-t border-dashed border-line px-4 py-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="min-w-0 flex-1 basis-32">
-            <b className="block font-[family-name:var(--font-display)] text-[13px] leading-[normal] font-bold text-ink-900">{footerTitle}</b>
-            {footerHint && <small className="text-xs leading-[1.55] text-ink-600">{footerHint}</small>}
-          </div>
+      <div className="flex flex-col gap-2.5 border-t border-dashed border-line px-4 py-3">
+        <div className="min-h-[2.9rem] min-w-0">
+          <b className="block truncate font-[family-name:var(--font-display)] text-[13px] leading-[normal] font-bold text-ink-900">{footerTitle}</b>
+          {footerHint && <small className="line-clamp-1 text-xs leading-[1.55] text-ink-600">{footerHint}</small>}
+        </div>
+
+        {/* FR-45: the card must stay reachable regardless of state, so a detail link
+            is always rendered, as the primary CTA or as a secondary icon action. */}
+        <div className="flex items-center gap-2">
           {resuming ? (
-            <Button data-cta="main" className={cn("shrink-0", BTN, FILL)} onClick={handleStart} disabled={startSessionMutation.isPending}>
+            <Button data-cta="main" className={cn("min-w-0 flex-1", BTN, FILL)} onClick={handleStart} disabled={startSessionMutation.isPending}>
               <Play className="size-3.5" />
               {startSessionMutation.isPending ? t("sys_loading") : t("continue_exam")}
             </Button>
           ) : state.kind === "submitted" && state.sessionId ? (
-            <Button asChild data-cta="main" variant="secondary" className={cn("shrink-0", BTN, FILL)}>
+            <Button asChild data-cta="main" variant="secondary" className={cn("min-w-0 flex-1", BTN, FILL)}>
               <Link href={`/exam/sessions/${state.sessionId}/result`}>{t("view_exam_result")}</Link>
             </Button>
           ) : (
@@ -282,55 +273,51 @@ function PkgCard({ reg }: { reg: RegistrationListItem }) {
               asChild
               data-cta="main"
               variant={state.kind === "start" || state.kind === "checkin" ? "default" : "outline"}
-              className={cn("shrink-0", BTN, state.kind === "start" || state.kind === "checkin" ? FILL : undefined)}
+              className={cn("min-w-0 flex-1", BTN, state.kind === "start" || state.kind === "checkin" ? FILL : undefined)}
             >
               <Link href={detailHref}>{detailLabel}</Link>
             </Button>
           )}
-        </div>
-
-        {/* FR-45: the card must stay reachable regardless of state, so a detail link
-            is always rendered, as the primary CTA or as a secondary action. */}
-        {(!detailIsPrimary || state.kind === "locked") && (
-          <div className="mt-2.5 flex flex-wrap justify-end gap-2">
-            {state.kind === "locked" && (
-              <Button size="sm" variant="outline" className={SM} onClick={handleDownload}>
-                <Download className="size-3.5" />
-                {t("download_card")}
-              </Button>
-            )}
-            {state.kind === "submitted" && state.hasAttemptsLeft && (
-              <Button
-                size="sm"
-                variant="outline"
-                className={SM}
-                onClick={handleStart}
-                disabled={startSessionMutation.isPending}
-              >
-                {startSessionMutation.isPending ? t("sys_loading") : t("retake_exam")}
-              </Button>
-            )}
-            {!detailIsPrimary && (
-              <Button asChild size="sm" variant="outline" className={SM}>
-                <Link href={detailHref}>{t("competition_view_detail")}</Link>
-              </Button>
-            )}
-          </div>
-        )}
-        {reg.competition_result && (
-          <div className="mt-2.5 flex justify-end">
-            <Button size="sm" className={SM} onClick={() => setResultOpen(true)}>
-              {t("competition_result_cta")}
+          {state.kind === "locked" && (
+            <Button size="icon" variant="outline" className="shrink-0" aria-label={t("download_card")} title={t("download_card")} onClick={handleDownload}>
+              <Download className="size-4" />
             </Button>
-            <CompetitionResultDialog
-              open={resultOpen}
-              onOpenChange={setResultOpen}
-              examTitle={reg.exam_title}
-              result={reg.competition_result}
-              leaderboardHref={null}
-            />
-          </div>
-        )}
+          )}
+          {state.kind === "submitted" && state.hasAttemptsLeft && (
+            <Button
+              size="icon"
+              variant="outline"
+              className="shrink-0"
+              aria-label={t("retake_exam")}
+              title={t("retake_exam")}
+              onClick={handleStart}
+              disabled={startSessionMutation.isPending}
+            >
+              <RotateCcw className="size-4" />
+            </Button>
+          )}
+          {!detailIsPrimary && (
+            <Button asChild size="icon" variant="outline" className="shrink-0">
+              <Link href={detailHref} aria-label={t("competition_view_detail")} title={t("competition_view_detail")}>
+                <ArrowRight className="size-4" />
+              </Link>
+            </Button>
+          )}
+          {reg.competition_result && (
+            <>
+              <Button size="icon" className="shrink-0" aria-label={t("competition_result_cta")} title={t("competition_result_cta")} onClick={() => setResultOpen(true)}>
+                <Trophy className="size-4" />
+              </Button>
+              <CompetitionResultDialog
+                open={resultOpen}
+                onOpenChange={setResultOpen}
+                examTitle={reg.exam_title}
+                result={reg.competition_result}
+                leaderboardHref={null}
+              />
+            </>
+          )}
+        </div>
       </div>
     </Card>
   );
@@ -349,7 +336,6 @@ const CHIP_ON_BAND = "bg-white/92 text-[#14202b]";
 // Prototype .ab-btn: 18px (13px sm) side padding with or without an icon, 1.5px transparent border.
 const BTN = "px-[18px] has-[>svg]:px-[18px]";
 const FILL = "border-[1.5px] border-transparent";
-const SM = "px-[13px] has-[>svg]:px-[13px]";
 
 function StateBadge({ state }: { state: CardState }) {
   const { t } = useTranslation();
