@@ -4,9 +4,8 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { fileUrl } from "@/lib/api";
-import { formatRupiah } from "@/lib/format";
 import { useTranslation } from "@/lib/i18n";
-import { levelText, type HeroSlide } from "@/lib/student-home";
+import type { HeroSlide } from "@/lib/student-home";
 import { Button } from "@/components/ui/button";
 import type { EventIllustration } from "@/lib/types";
 import { Spot } from "./Spot";
@@ -38,19 +37,17 @@ export function EventCarousel({ slides }: { slides: HeroSlide[] }) {
 
   const items = count
     ? slides.map((s, i) => {
-        const level = levelText(s.stages, s.gradeMin, s.gradeMax, t("grade"));
-        const price = s.price > 0 ? formatRupiah(s.price) : t("stu_home_carousel_free");
         const img = fileUrl(s.imageUrl);
         const open = s.phase === "open";
         return (
-          <div key={s.productId} data-slide className={slideClass(i === active, i < active)} {...hide(i !== active)}>
+          <div key={s.slug} data-slide className={slideClass(i === active, i < active)} {...hide(i !== active)}>
             <div className="min-w-0">
               <span className={EYEBROW}>{s.eventName}</span>
               <h2 className={TITLE}>{t(open ? "stu_home_carousel_open" : "stu_home_carousel_live")}</h2>
-              <p className={BODY}>{[s.title, level, price].filter(Boolean).join(" · ")}</p>
+              {s.blurb && <p className={BODY}>{s.blurb}</p>}
               <div className="flex flex-wrap items-center gap-2">
                 <Button asChild variant="light" className="px-[18px] text-[#14202b]">
-                  <Link href={`/catalog/${s.productId}`}>
+                  <Link href={`/event#${encodeURIComponent(s.slug)}`}>
                     {t(open ? "stu_home_carousel_cta_open" : "stu_home_carousel_cta_live")}
                     <ArrowRight />
                   </Link>
@@ -97,7 +94,7 @@ export function EventCarousel({ slides }: { slides: HeroSlide[] }) {
         <div className="mt-3.5 -ml-1 flex items-center">
           {slides.map((s, i) => (
             <button
-              key={s.productId}
+              key={s.slug}
               type="button"
               aria-label={t("stu_home_carousel_dot")
                 .replace("{i}", String(i + 1))

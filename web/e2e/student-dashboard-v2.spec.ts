@@ -367,12 +367,13 @@ test("6 registered edition absent, shipping strip, resi copy, fallback", async (
   await setup(page, context);
   await waitHome(page);
   const car = page.getByRole("region", { name: /carousel|event/i }).first();
-  const text = await car.innerText();
+  const text = await car.textContent() ?? "";
   const labels = await car.locator("button[aria-label^='Event ']").evaluateAll((els) => els.map((e) => e.getAttribute("aria-label")));
   note(`[6] dots: ${JSON.stringify(labels)}`);
   expect(text).not.toContain("Babak Awal Terdaftar");
-  expect(text).toContain("Babak Penyisihan 2026");
-  expect(labels.length).toBe(3);
+  expect(text).toContain("Olimpiade Matematika Pelajar");
+  expect(text).toContain("Kompetisi Sains Nusantara");
+  expect(labels.length).toBe(EVENTS.length);
   const strip = page.getByRole("list", { name: /pengiriman|progress|status/i }).first();
   const steps = page.locator("li[data-reached]");
   expect(await steps.count()).toBe(4);

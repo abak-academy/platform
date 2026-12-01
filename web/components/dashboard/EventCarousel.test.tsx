@@ -4,14 +4,10 @@ import { EventCarousel } from "./EventCarousel";
 import type { HeroSlide } from "@/lib/student-home";
 
 const slide = (o: Partial<HeroSlide> = {}): HeroSlide => ({
-  productId: "p1",
+  slug: "osn",
   eventName: "Olimpiade Sains",
   phase: "open",
-  title: "Babak Penyisihan",
-  stages: ["SD", "SMP"],
-  gradeMin: 4,
-  gradeMax: 6,
-  price: 50000,
+  blurb: "Sains untuk semua jenjang",
   imageUrl: null,
   illustration: "science",
   tone: "teal",
@@ -19,7 +15,7 @@ const slide = (o: Partial<HeroSlide> = {}): HeroSlide => ({
 });
 
 const A = slide();
-const B = slide({ productId: "p2", eventName: "Kompetisi Bahasa", phase: "live", title: "Final", stages: [], gradeMin: null, gradeMax: null, price: 0, illustration: "language", tone: "sky" });
+const B = slide({ slug: "bahasa", eventName: "Kompetisi Bahasa", phase: "live", blurb: "", illustration: "language", tone: "sky" });
 
 const mockMotion = (reduce: boolean) =>
   vi.stubGlobal("matchMedia", (q: string) => ({
@@ -43,21 +39,20 @@ afterEach(() => {
 });
 
 describe("EventCarousel", () => {
-  it("renders open slide: overline, headline, CTA href, My Competitions, level and price", () => {
+  it("renders open slide: overline, headline, event CTA href, My Competitions and blurb", () => {
     render(<EventCarousel slides={[A]} />);
     expect(screen.getByRole("region", { name: "Event terbaru" })).toHaveAttribute("aria-roledescription", "carousel");
     expect(screen.getByText("Olimpiade Sains")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Pendaftaran dibuka" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Daftar sekarang/ })).toHaveAttribute("href", "/catalog/p1");
+    expect(screen.getByRole("link", { name: /Daftar sekarang/ })).toHaveAttribute("href", "/event#osn");
     expect(screen.getByRole("link", { name: "Kompetisi Saya" })).toHaveAttribute("href", "/exam");
-    expect(screen.getByText(/Babak Penyisihan · SD\/SMP · Kelas 4–6 · Rp\s?50\.000/)).toBeInTheDocument();
+    expect(screen.getByText("Sains untuk semua jenjang")).toBeInTheDocument();
   });
 
-  it("renders live slide with Gratis and no level segment", () => {
+  it("renders live slide without a blurb", () => {
     render(<EventCarousel slides={[B]} />);
     expect(screen.getByRole("heading", { name: "Sedang berlangsung" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Jelajahi sekarang/ })).toHaveAttribute("href", "/catalog/p2");
-    expect(screen.getByText("Final · Gratis")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Jelajahi sekarang/ })).toHaveAttribute("href", "/event#bahasa");
   });
 
   it("renders the image when imageUrl is set, a fallback art otherwise", () => {

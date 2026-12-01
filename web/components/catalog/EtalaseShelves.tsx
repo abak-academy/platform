@@ -188,7 +188,7 @@ export function EtalaseShelves({ etalase, products, embedded }: { etalase: Produ
   if (rest.length > 0) shelves.push({ id: OTHER_ID, title: t("catalog_shelf_other"), items: rest, tone: NEUTRAL_TONE });
 
   const { active, jump } = useActiveShelf(shelves);
-  const nav = shelves.length > 0 && !embedded;
+  const nav = shelves.length > 0;
 
   return (
     <div className={cn("flex flex-col gap-6", nav && "lg:grid lg:grid-cols-[184px_minmax(0,1fr)] lg:items-start lg:gap-8")}>

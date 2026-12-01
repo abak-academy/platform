@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { SearchX, Trophy } from "lucide-react";
 import { EditionCard } from "@/components/catalog/EditionCard";
+import { FilterRow } from "@/components/events/FilterRow";
 import { EventSeriesPicker } from "@/components/events/EventSeriesPicker";
 import { EventStoryCard } from "@/components/events/EventStoryCard";
 import { Button } from "@/components/ui/button";
@@ -11,43 +12,9 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useEventSeries } from "@/lib/hooks/event-series";
 import { useTranslation } from "@/lib/i18n";
 import { waHref } from "@/lib/site-config";
-import { cn } from "@/lib/utils";
 
 const ALL = "all";
 const wrap = "mx-auto w-full max-w-public px-6";
-
-function FilterRow({
-  label,
-  value,
-  options,
-  onChange,
-}: {
-  label: string;
-  value: string;
-  options: { value: string; label: string }[];
-  onChange: (v: string) => void;
-}) {
-  const { t } = useTranslation();
-  return (
-    <div role="group" aria-label={label} className="flex flex-wrap items-center gap-2">
-      <span className="type-label-sm w-16 text-ink-600">{label}</span>
-      {[{ value: ALL, label: t("event_page_filter_all") }, ...options].map((o) => (
-        <button
-          key={o.value}
-          type="button"
-          aria-pressed={value === o.value}
-          onClick={() => onChange(o.value)}
-          className={cn(
-            "h-8 rounded-full border-[1.5px] px-3 type-label-sm transition-colors",
-            value === o.value ? "border-brand-600 bg-brand-50 text-brand-ink" : "border-line bg-surface hover:border-ink-300",
-          )}
-        >
-          {o.label}
-        </button>
-      ))}
-    </div>
-  );
-}
 
 export default function EventPage() {
   const { t, lang } = useTranslation();

@@ -110,22 +110,31 @@ function event(name: string, eds: PublicEdition[]): PublicEvent {
 }
 
 describe("heroEvents", () => {
-  it("flattens in API order without re-sorting and maps fields", () => {
+  it("one slide per event in API order, skipping events with no editions", () => {
     const slides = heroEvents(
-      [event("B", [edition({ product_id: "b1", image_url: "x.png", phase: "live" })]), event("A", [edition({ product_id: "a1" }), edition({ product_id: "a2" })])],
+      [
+        event("B", [edition({ product_id: "b1", image_url: "x.png", phase: "live" })]),
+        event("A", [edition({ product_id: "a1" }), edition({ product_id: "a2" })]),
+        event("C", []),
+      ],
       [],
     );
-    expect(slides.map((s) => s.productId)).toEqual(["b1", "a1", "a2"]);
-    expect(slides[0]).toMatchObject({ eventName: "B", phase: "live", imageUrl: "x.png", illustration: "ill-B", tone: "ember", gradeMin: 4, price: 1000 });
+    expect(slides.map((s) => s.slug)).toEqual(["B", "A"]);
+    expect(slides[0]).toMatchObject({ eventName: "B", phase: "live", imageUrl: "x.png", illustration: "ill-B", tone: "ember" });
     expect(slides[1].imageUrl).toBeNull();
   });
-  it("drops an edition only when every exam is registered", () => {
+  it("is live when any remaining edition is live", () => {
+    const eds = [edition({ product_id: "a1", phase: "open" }), edition({ product_id: "a2", phase: "live" })];
+    expect(heroEvents([event("A", eds)], [])[0].phase).toBe("live");
+  });
+  it("drops an edition only when every exam is registered, and the event when none remain", () => {
     const eds = [
       edition({ product_id: "all", exam_ids: ["e1", "e2"] }),
-      edition({ product_id: "partial", exam_ids: ["e1", "e3"] }),
+      edition({ product_id: "partial", exam_ids: ["e1", "e3"], phase: "live" }),
     ];
     const regs = [reg({ exam_id: "e1" }), reg({ id: "r2", exam_id: "e2" })];
-    expect(heroEvents([event("A", eds)], regs).map((s) => s.productId)).toEqual(["partial"]);
+    expect(heroEvents([event("A", eds)], regs)[0].phase).toBe("live");
+    expect(heroEvents([event("A", [eds[0]])], regs)).toEqual([]);
   });
 });
 

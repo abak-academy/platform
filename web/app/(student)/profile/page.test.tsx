@@ -3,8 +3,10 @@ import { render, screen, waitFor, fireEvent, within } from "@testing-library/rea
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import ProfilePage from "./page";
 
+const { pushMock } = vi.hoisted(() => ({ pushMock: vi.fn() }));
+
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
+  useRouter: () => ({ replace: vi.fn(), push: pushMock }),
 }));
 
 let authStore: {
@@ -62,6 +64,7 @@ vi.mock("@/lib/hooks/profile", () => ({
 }));
 
 vi.mock("@/lib/hooks/students", () => ({
+  studentsKeys: { profile: () => ["students", "profile"] },
   useDashboard: () => ({ data: null, isLoading: false, isError: false, refetch: vi.fn() }),
   useProfile: () => profileState,
   useUpdateProfile: () => ({ mutate: mutateMock, isPending: false }),
@@ -454,6 +457,35 @@ describe("ProfilePage — new optional biodata fields (FR-FE-24..27)", () => {
   // The catalog blocks exam registration until a student has a date of birth,
   // and until now the profile page had no field for one — the banner was
   // impossible to clear without an admin. See the catalog biodata gate.
+  describe("post-save redirect to ?next", () => {
+    const complete = { id: "u1", updated_at: "x", school_id: "s1", grade: 10, dob: "2008-01-01" };
+
+    async function saveWithNext(next: string, updated: unknown = complete) {
+      window.history.pushState({}, "", `/profile?next=${next}`);
+      pushMock.mockClear();
+      renderPage();
+      enterEditMode();
+      fireEvent.click(screen.getByRole("button", { name: /simpan perubahan|save changes/i }));
+      await waitFor(() => expect(mutateMock).toHaveBeenCalled());
+      mutateMock.mock.calls[0][1].onSuccess(updated);
+    }
+
+    it("navigates to a same-origin path once biodata is complete", async () => {
+      await saveWithNext("/exam/browse");
+      expect(pushMock).toHaveBeenCalledWith("/exam/browse");
+    });
+
+    it.each(["/%5Cevil.com", "//evil.com", "https://evil.com"])("does not navigate to %s", async (next) => {
+      await saveWithNext(next);
+      expect(pushMock).not.toHaveBeenCalled();
+    });
+
+    it("does not navigate while dob is still missing", async () => {
+      await saveWithNext("/exam/browse", { ...complete, dob: null });
+      expect(pushMock).not.toHaveBeenCalled();
+    });
+  });
+
   it("submits the date of birth so the catalog's biodata gate can be cleared", async () => {
     renderPage();
     enterEditMode();
