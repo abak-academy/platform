@@ -114,6 +114,7 @@ const event: PublicEvent = {
   schedule: [{ label: "Babak Penyisihan", starts_on: "2026-12-05", ends_on: null, state: "upcoming" }],
   illustration: "science",
   tone: "teal",
+  tagline: "Sains untuk semua jenjang",
   open_editions: [edition("pe-open", ["exam-free"], "Babak Terbuka"), edition("pe-reg", ["exam-mine"], "Babak Terdaftar")],
 } as unknown as PublicEvent;
 
@@ -209,11 +210,16 @@ describe("DashboardPage", () => {
     expect(within(card).queryByText("Tryout Alpha")).not.toBeInTheDocument();
   });
 
-  it("excludes a registered edition from the carousel", async () => {
+  it("shows one slide per event while an edition is still unregistered", async () => {
     setApi({ "/exam/registrations": ok([registration("exam-mine")]) });
     renderPage();
-    expect(await screen.findByText(/Babak Terbuka/)).toBeInTheDocument();
-    expect(screen.queryByText(/Babak Terdaftar/)).not.toBeInTheDocument();
+    expect(await screen.findByText("Sains untuk semua jenjang")).toBeInTheDocument();
+  });
+
+  it("drops the event slide once every edition is registered", async () => {
+    setApi({ "/exam/registrations": ok([registration("exam-mine"), registration("exam-free")]) });
+    renderPage();
+    expect(await screen.findByText("Belum ada event baru")).toBeInTheDocument();
   });
 
   it("holds the carousel skeleton while registrations load but still lists the calendar", async () => {
@@ -230,7 +236,7 @@ describe("DashboardPage", () => {
     renderPage();
     expect(await screen.findByRole("link", { name: /Olimpiade Sains/ })).toBeInTheDocument();
     expect(screen.queryByText("Gagal memuat dashboard.")).not.toBeInTheDocument();
-    expect(await screen.findByText(/Babak Terbuka/)).toBeInTheDocument();
+    expect(await screen.findByText("Sains untuk semua jenjang")).toBeInTheDocument();
   });
 
   it("falls back to the empty carousel slide when event-series fails", async () => {

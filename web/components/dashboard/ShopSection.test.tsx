@@ -18,10 +18,10 @@ function setup(products: Product[], enrolled: string[] = []) {
 }
 
 describe("ShopSection", () => {
-  it("renders heading, shop link, category chips and every product card", () => {
+  it("renders heading, category chips and every product card", () => {
     setup([product({ id: "b1", name: "Buku Satu" }), product({ id: "m1", type: "merchandise", name: "Kaos" })]);
     expect(screen.getByText("Buku, kursus & perlengkapan belajar")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Ke toko/ })).toHaveAttribute("href", "/catalog");
+    expect(screen.queryByRole("link", { name: /Ke toko/ })).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Buku Satu/ })).toHaveAttribute("href", "/catalog/b1");
     expect(screen.getByText("Kaos")).toBeInTheDocument();
   });

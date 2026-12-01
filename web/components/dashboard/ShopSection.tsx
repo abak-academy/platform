@@ -1,9 +1,6 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useState } from "react";
-import { ArrowRight } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { CatalogBrowser } from "@/components/catalog/CatalogBrowser";
 import type { CatalogCategory } from "@/components/catalog/CategoryRail";
 import { useTranslation } from "@/lib/i18n";
@@ -29,12 +26,6 @@ export function ShopSection({ enrolledCourseIds }: { enrolledCourseIds: string[]
           <h2 className="mt-2 type-display-xl text-ink-900">{t("shop_title")}</h2>
           <p className="mt-3 max-w-2xl type-body text-ink-700">{t("shop_tagline")}</p>
         </div>
-        <Button asChild variant="ghost" size="sm" className="px-[13px]">
-          <Link href="/catalog">
-            {t("stu_home_shop_link")}
-            <ArrowRight />
-          </Link>
-        </Button>
       </div>
       <CatalogBrowser category={category} onCategoryChange={setCategory} visible={visible} embedded />
     </section>

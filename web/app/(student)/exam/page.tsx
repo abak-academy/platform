@@ -7,6 +7,7 @@ import {
   AlertCircle,
   ArrowRight,
   CalendarDays,
+  ChevronDown,
   Download,
   LayoutGrid,
   Play,
@@ -45,7 +46,7 @@ export default function ExamPage() {
         sub={t("comp_sub")}
         actions={
           <Button asChild variant="secondary" className={cn(BTN, FILL)}>
-            <Link href="/event">
+            <Link href="/exam/browse">
               <Plus />
               {t("stu_home_events_browse")}
             </Link>
@@ -72,8 +73,8 @@ export default function ExamPage() {
         <ExamSkeleton />
       ) : data && data.length > 0 ? (
         <>
-          <PkgSection title={t("free_packages")} items={free} />
           <PkgSection title={t("my_packages")} items={mine} />
+          <PkgSection title={t("free_packages")} items={free} collapsed />
         </>
       ) : (
         !isError && <EmptyExam />
@@ -82,15 +83,23 @@ export default function ExamPage() {
   );
 }
 
-function PkgSection({ title, items }: { title: string; items: RegistrationListItem[] }) {
+function PkgSection({ title, items, collapsed = false }: { title: string; items: RegistrationListItem[]; collapsed?: boolean }) {
+  const [open, setOpen] = useState(!collapsed);
   if (items.length === 0) return null;
   return (
     <section>
       <div className="mb-3.5 flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-mono text-xs leading-[normal] font-semibold tracking-[0.14em] text-ink-600 uppercase">{title}</h2>
-        <Badge variant="mute">{items.length}</Badge>
+        <div className="flex items-center gap-2">
+          <Badge variant="mute">{items.length}</Badge>
+          {collapsed && (
+            <Button type="button" variant="ghost" size="sm" aria-expanded={open} aria-label={title} onClick={() => setOpen((o) => !o)}>
+              <ChevronDown className={cn("size-4 transition-transform", open && "rotate-180")} />
+            </Button>
+          )}
+        </div>
       </div>
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(310px,1fr))] gap-4 max-[360px]:grid-cols-1">
+      <div className={cn("grid grid-cols-[repeat(auto-fill,minmax(310px,1fr))] gap-4 max-[360px]:grid-cols-1", !open && "hidden")}>
         {items.map((reg) => (
           <PkgCard key={reg.id} reg={reg} />
         ))}
@@ -373,7 +382,7 @@ function EmptyExam() {
         text={t("comp_empty_text")}
         action={
           <Button asChild className={cn(BTN, FILL)}>
-            <Link href="/event">{t("comp_empty_cta")}</Link>
+            <Link href="/exam/browse">{t("comp_empty_cta")}</Link>
           </Button>
         }
       />

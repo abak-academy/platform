@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { isProfileComplete } from "@/lib/profile-completeness";
 import { ImageIcon, Loader2, Lock, Pencil } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
@@ -214,6 +216,9 @@ function ChangePasswordDialog({
 
 export default function ProfilePage() {
   const { t, lang } = useTranslation();
+  const router = useRouter();
+  const [gated, setGated] = useState(false);
+  useEffect(() => setGated(new URLSearchParams(window.location.search).has("next")), []);
   const { data: profile, isLoading, isError, error, refetch } = useProfile();
   const updateProfile = useUpdateProfile();
   const presign = usePresignUpload();
@@ -368,6 +373,8 @@ export default function ProfilePage() {
             const rt = useAuthStore.getState().refreshToken ?? "";
             setSession(token, rt, updated);
           }
+          const next = new URLSearchParams(window.location.search).get("next");
+          if (next?.startsWith("/") && !next.startsWith("//") && isProfileComplete(updated)) router.push(next);
         },
         onError: (err) => {
           toast.error(err instanceof Error ? err.message : t("save_failed"));
@@ -445,6 +452,7 @@ export default function ProfilePage() {
   return (
     <>
       <PageHead title={t("profile_title")} sub={t("profile_sub")} />
+      {gated && <p role="status" className="rounded-lg border border-warn/30 bg-warn-bg px-3 py-2.5 text-xs font-semibold text-warn">{t("browse_profile_gate")}</p>}
 
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[300px_minmax(0,1fr)]">
         <div className="flex min-w-0 flex-col gap-4">

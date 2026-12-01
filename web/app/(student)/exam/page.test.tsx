@@ -732,7 +732,7 @@ describe("ExamPage card parity", () => {
     const free = (await screen.findByText("Paket gratis")).parentElement as HTMLElement;
     expect(free.querySelector("[data-slot='badge']")).toHaveTextContent("1");
     expect(within(free).getByText("1")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Lihat event/i })).toHaveAttribute("href", "/event");
+    expect(screen.getByRole("link", { name: /Lihat event/i })).toHaveAttribute("href", "/exam/browse");
   });
 
   it("frames the empty state in a card", async () => {
