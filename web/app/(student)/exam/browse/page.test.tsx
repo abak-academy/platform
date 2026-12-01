@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, fireEvent } from "@testing-library/react";
 import BrowseCompetitionsPage from "./page";
 
 const replace = vi.fn();
@@ -58,5 +58,20 @@ describe("BrowseCompetitionsPage", () => {
     expect(replace).not.toHaveBeenCalled();
     expect(screen.getByText("Kelas5")).toBeInTheDocument();
     expect(screen.queryByText("Kelas10")).not.toBeInTheDocument();
+  });
+
+  it("filters editions by the search text", () => {
+    profileState = { data: complete, isLoading: false };
+    render(<BrowseCompetitionsPage />);
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "zzz" } });
+    expect(screen.queryByText("Kelas5")).not.toBeInTheDocument();
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "KELAS5" } });
+    expect(screen.getByText("Kelas5")).toBeInTheDocument();
+  });
+
+  it("links back to My Competitions", () => {
+    profileState = { data: complete, isLoading: false };
+    render(<BrowseCompetitionsPage />);
+    expect(screen.getByRole("link", { name: /Kembali ke Kompetisi/ })).toHaveAttribute("href", "/exam");
   });
 });

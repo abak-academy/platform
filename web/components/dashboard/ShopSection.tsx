@@ -19,7 +19,7 @@ export function ShopSection({ enrolledCourseIds }: { enrolledCourseIds: string[]
   if (!isLoading && !isError && !data?.some((p) => p.type !== "exam" && visible(p))) return null;
 
   return (
-    <section className="flex flex-col">
+    <section className="mt-10 flex flex-col border-t border-line pt-14">
       <div className="mb-8 flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0 flex-1 max-narrow:basis-full">
           <span className="type-overline text-ember-700">{t("shop_eyebrow")}</span>
