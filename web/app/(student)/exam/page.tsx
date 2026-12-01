@@ -220,20 +220,28 @@ function PkgCard({ reg }: { reg: RegistrationListItem }) {
         </dl>
 
         {access && (
-          <div className="flex items-start gap-2 text-[13px] leading-[1.45] text-ink-900">
-            <CalendarDays className="mt-0.5 size-4 shrink-0 text-ink-600" aria-hidden />
-            <div className="min-w-0">
-              <span className="block font-mono text-[10px] leading-[1.4] font-semibold tracking-[0.12em] text-ink-600 uppercase">
-                {t("examcard_access")}
-              </span>
-              <span className="font-semibold">
-                {access.to && access.sameDay
+          <div className="flex min-h-[4.75rem] items-center gap-3 rounded-[14px] bg-surface-sunken p-3 text-[13px] leading-[1.45] text-ink-900">
+            <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700">
+              <CalendarDays className="size-8" aria-hidden />
+            </span>
+            {access.to && !access.sameDay ? (
+              <dl className="grid min-w-0 grid-cols-[auto_1fr] gap-x-3 gap-y-0.5">
+                <dt className="font-mono text-[10px] leading-[1.9] font-semibold tracking-[0.12em] text-ink-600 uppercase">{t("examcard_access_start")}</dt>
+                <dd className="font-semibold">
+                  {access.from.date}, {access.from.time} WIB
+                </dd>
+                <dt className="font-mono text-[10px] leading-[1.9] font-semibold tracking-[0.12em] text-ink-600 uppercase">{t("examcard_access_end")}</dt>
+                <dd className="font-semibold">
+                  {access.to.date}, {access.to.time} WIB
+                </dd>
+              </dl>
+            ) : (
+              <span className="min-w-0 font-semibold">
+                {access.to
                   ? `${access.from.date}, ${access.from.time}–${access.to.time} WIB`
-                  : access.to
-                    ? `${access.from.date}, ${access.from.time} – ${access.to.date}, ${access.to.time} WIB`
-                    : `${access.from.date}, ${access.from.time} WIB`}
+                  : `${access.from.date}, ${access.from.time} WIB`}
               </span>
-            </div>
+            )}
           </div>
         )}
 

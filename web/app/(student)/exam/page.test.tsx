@@ -213,6 +213,9 @@ describe("ExamPage", () => {
     const cross = screen.getByText("Lintas Hari").closest("[data-slot='card']") as HTMLElement;
     expect(within(cross).getByText(/15 Jul 2026/)).toBeInTheDocument();
     expect(within(cross).getByText(/17 Jul 2026/)).toBeInTheDocument();
+    expect(within(cross).getByText("Mulai")).toBeInTheDocument();
+    expect(within(cross).getByText("Selesai")).toBeInTheDocument();
+    expect(within(same).queryByText("Selesai")).not.toBeInTheDocument();
   });
 
   it("shows a neutral not-open badge, countdown and detail link for an upcoming exam", async () => {
