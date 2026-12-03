@@ -317,6 +317,8 @@ var (
 	ErrInvalidSchoolName        = errors.New("school name must contain at least one letter or digit")
 	ErrInvalidSchoolSearch      = errors.New("invalid school search")
 	ErrIncompleteSchoolLocation = errors.New("province and city must be provided together")
+	ErrExportTooLarge           = errors.New("too many schools match these filters to export")
+	ErrInvalidExportFormat      = errors.New("invalid export format")
 )
 
 // --- from shipping_rates.go ---

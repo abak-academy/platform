@@ -43,6 +43,8 @@ let changeStatusState = { mutate: mockMutate, mutateAsync: mockMutateAsync, isPe
 // to the server, not just filtered client-side.
 const useAdminSchoolsCalls: unknown[] = [];
 
+const { mockDownloadSchoolExport } = vi.hoisted(() => ({ mockDownloadSchoolExport: vi.fn() }));
+
 vi.mock("@/lib/hooks/admin-schools", () => ({
   useAdminSchools: (params: unknown) => {
     useAdminSchoolsCalls.push(params);
@@ -51,6 +53,7 @@ vi.mock("@/lib/hooks/admin-schools", () => ({
   useCreateSchool: () => createState,
   useUpdateSchool: () => updateState,
   useChangeSchoolStatus: () => changeStatusState,
+  downloadSchoolExport: mockDownloadSchoolExport,
   adminSchoolsKeys: { all: ["admin", "schools"] },
 }));
 
@@ -169,6 +172,8 @@ describe("SystemSchoolsPage", () => {
     bulkEnqueueMutateAsync.mockReset();
     jobStatusState = { data: null };
     mockCanWrite = true;
+    mockDownloadSchoolExport.mockReset();
+    mockDownloadSchoolExport.mockResolvedValue(undefined);
   });
 
   // A prior test throwing before vi.useRealTimers() would otherwise leave
@@ -714,5 +719,117 @@ describe("SystemSchoolsPage", () => {
       const last = useAdminSchoolsCalls.at(-1) as { cursor?: string } | undefined;
       expect(last?.cursor).toBeUndefined();
     });
+  });
+
+  it("sends the provinsi filter to the server and resets kota when provinsi changes", async () => {
+    renderPage(<SystemSchoolsPage />);
+    await waitFor(() => expect(screen.getByText("SMAN 1 Jakarta")).toBeInTheDocument());
+
+    fireEvent.change(screen.getByLabelText("Provinsi", { selector: "select" }), {
+      target: { value: "31" },
+    });
+
+    await waitFor(() => {
+      const last = useAdminSchoolsCalls.at(-1) as { provinsi_id?: string; kota_id?: string } | undefined;
+      expect(last?.provinsi_id).toBe("31");
+      expect(last?.kota_id).toBeUndefined();
+    });
+
+    fireEvent.change(screen.getByLabelText("Kota/Kabupaten"), { target: { value: "3171" } });
+    await waitFor(() => {
+      const last = useAdminSchoolsCalls.at(-1) as { kota_id?: string } | undefined;
+      expect(last?.kota_id).toBe("3171");
+    });
+
+    // Changing provinsi again must clear the now-stale kota selection.
+    fireEvent.change(screen.getByLabelText("Provinsi", { selector: "select" }), {
+      target: { value: "32" },
+    });
+    await waitFor(() => {
+      const last = useAdminSchoolsCalls.at(-1) as { provinsi_id?: string; kota_id?: string } | undefined;
+      expect(last?.provinsi_id).toBe("32");
+      expect(last?.kota_id).toBeUndefined();
+    });
+  });
+
+  it("sends the jenjang filter to the server as school_type", async () => {
+    renderPage(<SystemSchoolsPage />);
+    await waitFor(() => expect(screen.getByText("SMAN 1 Jakarta")).toBeInTheDocument());
+
+    fireEvent.change(screen.getByLabelText("Jenjang"), { target: { value: "SMA" } });
+
+    await waitFor(() => {
+      const last = useAdminSchoolsCalls.at(-1) as { school_type?: string } | undefined;
+      expect(last?.school_type).toBe("SMA");
+    });
+  });
+
+  it("exports CSV with the current filters when 'Unduh CSV' is chosen", async () => {
+    renderPage(<SystemSchoolsPage />);
+    await waitFor(() => expect(screen.getByText("SMAN 1 Jakarta")).toBeInTheDocument());
+
+    fireEvent.change(screen.getByLabelText("Jenjang"), { target: { value: "SMA" } });
+    await waitFor(() => {
+      const last = useAdminSchoolsCalls.at(-1) as { school_type?: string } | undefined;
+      expect(last?.school_type).toBe("SMA");
+    });
+
+    fireEvent.pointerDown(screen.getByRole("button", { name: "Unduh" }), { button: 0 });
+    fireEvent.click(await screen.findByText("Unduh CSV"));
+
+    await waitFor(() => {
+      expect(mockDownloadSchoolExport).toHaveBeenCalledWith(
+        "csv",
+        expect.objectContaining({ school_type: "SMA" }),
+      );
+    });
+  });
+
+  it("exports XLSX with the current filters when 'Unduh Excel' is chosen", async () => {
+    renderPage(<SystemSchoolsPage />);
+    await waitFor(() => expect(screen.getByText("SMAN 1 Jakarta")).toBeInTheDocument());
+
+    fireEvent.pointerDown(screen.getByRole("button", { name: "Unduh" }), { button: 0 });
+    fireEvent.click(await screen.findByText("Unduh Excel"));
+
+    await waitFor(() => {
+      expect(mockDownloadSchoolExport).toHaveBeenCalledWith("xlsx", expect.anything());
+    });
+  });
+
+  it("disables the export button and shows a downloading label while the download is in flight", async () => {
+    let resolveDownload: () => void = () => {};
+    mockDownloadSchoolExport.mockImplementation(
+      () => new Promise<void>((resolve) => { resolveDownload = resolve; }),
+    );
+
+    renderPage(<SystemSchoolsPage />);
+    await waitFor(() => expect(screen.getByText("SMAN 1 Jakarta")).toBeInTheDocument());
+
+    fireEvent.pointerDown(screen.getByRole("button", { name: "Unduh" }), { button: 0 });
+    fireEvent.click(await screen.findByText("Unduh CSV"));
+
+    const exportButton = await screen.findByRole("button", { name: "Mengunduh…" });
+    expect(exportButton).toBeDisabled();
+
+    await act(async () => {
+      resolveDownload();
+    });
+
+    await waitFor(() => expect(screen.getByRole("button", { name: "Unduh" })).not.toBeDisabled());
+  });
+
+  it("shows an error message when the export download fails", async () => {
+    mockDownloadSchoolExport.mockRejectedValueOnce(new Error("boom"));
+
+    renderPage(<SystemSchoolsPage />);
+    await waitFor(() => expect(screen.getByText("SMAN 1 Jakarta")).toBeInTheDocument());
+
+    fireEvent.pointerDown(screen.getByRole("button", { name: "Unduh" }), { button: 0 });
+    fireEvent.click(await screen.findByText("Unduh CSV"));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Gagal mengunduh data sekolah. Coba lagi.",
+    );
   });
 });

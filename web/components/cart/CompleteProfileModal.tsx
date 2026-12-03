@@ -5,6 +5,7 @@ import { AlertTriangle, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { useTranslation } from "@/lib/i18n";
 import { useUpdateProfile } from "@/lib/hooks/students";
+import { profileUpdateErrorMessage } from "@/lib/profile-update-errors";
 import { missingProfileFields, type MissingProfileField } from "@/lib/profile-completeness";
 import { GRADE_GROUPS } from "@/lib/grade";
 import { SchoolPicker } from "@/components/SchoolPicker";
@@ -77,7 +78,7 @@ export function CompleteProfileModal({ open, profile }: CompleteProfileModalProp
         school_id: schoolId || "",
         unlisted_school_name: schoolId ? "" : unlistedSchoolName.trim(),
       },
-      { onError: () => toast.error(t("cart_complete_profile_error")) }
+      { onError: (err) => toast.error(profileUpdateErrorMessage(err, t)) }
     );
   };
 

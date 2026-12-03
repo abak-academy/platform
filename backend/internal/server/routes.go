@@ -259,6 +259,7 @@ func registerRoutes(e *echo.Echo, h *handler.Handler, svc *service.Service, jwtS
 	adminSchoolsRead.Use(handler.RBACMiddleware("schools:read"))
 	adminSchoolsRead.GET("", h.AdminListSchools)
 	adminSchoolsRead.GET("/options", h.AdminListSchoolOptions)
+	adminSchoolsRead.GET("/export", h.AdminExportSchools)
 
 	// Admin student routes (row-scoped via JWT schoolID)
 	adminStudents := admin.Group("/students")
