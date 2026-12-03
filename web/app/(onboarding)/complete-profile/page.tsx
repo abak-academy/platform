@@ -26,6 +26,7 @@ import { SchoolPicker } from "@/components/SchoolPicker";
 import type { SchoolOption } from "@/lib/types";
 import { formatGrade, GRADE_GROUPS, gradeOptionsForJenjang } from "@/lib/grade";
 import { JENJANG_OPTIONS } from "@/lib/jenjang";
+import { profileUpdateErrorMessage } from "@/lib/profile-update-errors";
 import { toast } from "sonner";
 
 export default function CompleteProfilePage() {
@@ -91,9 +92,7 @@ export default function CompleteProfilePage() {
       toast.success("Profil berhasil dilengkapi!");
       router.replace("/");
     } catch (err) {
-      toast.error(
-        err instanceof Error ? err.message : "Gagal menyimpan profil."
-      );
+      toast.error(profileUpdateErrorMessage(err, t));
     } finally {
       setSubmitting(false);
     }
