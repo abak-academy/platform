@@ -1,12 +1,15 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { authFetch } from "@/lib/api";
+import { API_BASE, ApiError, authFetch } from "@/lib/api";
 import type { AdminSchoolInput, AdminSchoolUpdateInput, School } from "@/lib/types";
 
 export interface AdminSchoolsParams {
   q?: string;
   status?: string;
+  provinsi_id?: string;
+  kota_id?: string;
+  school_type?: string;
   cursor?: string;
   limit?: number;
 }
@@ -27,19 +30,31 @@ export const adminSchoolsKeys = {
       "list",
       params?.q ?? "",
       params?.status ?? "all",
+      params?.provinsi_id ?? "",
+      params?.kota_id ?? "",
+      params?.school_type ?? "",
       params?.cursor ?? "initial",
       params?.limit ?? 20,
     ] as const,
 };
 
+function schoolFilterSearchParams(params?: AdminSchoolsParams): URLSearchParams {
+  const { q, status, provinsi_id, kota_id, school_type } = params ?? {};
+  const search = new URLSearchParams();
+  if (q) search.set("q", q);
+  if (status) search.set("status", status);
+  if (provinsi_id) search.set("provinsi_id", provinsi_id);
+  if (kota_id) search.set("kota_id", kota_id);
+  if (school_type) search.set("school_type", school_type);
+  return search;
+}
+
 export function useAdminSchools(params?: AdminSchoolsParams) {
-  const { q, status, cursor, limit } = params ?? {};
+  const { cursor, limit } = params ?? {};
   return useQuery({
     queryKey: adminSchoolsKeys.list(params),
     queryFn: async () => {
-      const search = new URLSearchParams();
-      if (q) search.set("q", q);
-      if (status) search.set("status", status);
+      const search = schoolFilterSearchParams(params);
       if (cursor) search.set("cursor", cursor);
       if (limit) search.set("limit", String(limit));
       const query = search.toString();
@@ -47,6 +62,31 @@ export function useAdminSchools(params?: AdminSchoolsParams) {
       return authFetch<AdminSchoolsResponse>(path);
     },
   });
+}
+
+// downloadSchoolExport mirrors downloadUnitSalesCsv's fetch+blob+temporary-
+// anchor pattern: a plain async helper, not a hook, since it is called
+// imperatively from a click handler rather than rendered.
+export async function downloadSchoolExport(
+  format: "csv" | "xlsx",
+  filters?: AdminSchoolsParams,
+): Promise<void> {
+  const { useAuthStore } = await import("@/stores/auth");
+  const token = useAuthStore.getState().token;
+  const params = schoolFilterSearchParams(filters);
+  params.set("format", format);
+  const res = await fetch(`${API_BASE}/admin/schools/export?${params}`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
+  if (!res.ok) throw new ApiError(`HTTP_${res.status}`, `Failed to download schools: ${res.status}`, res.status);
+  const url = URL.createObjectURL(await res.blob());
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `sekolah.${format}`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
 }
 
 export function useCreateSchool() {

@@ -8,6 +8,7 @@ import {
   Lock,
   Search,
   Upload,
+  Download,
 } from "lucide-react";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
@@ -40,9 +41,11 @@ import {
   useCreateSchool,
   useUpdateSchool,
   useChangeSchoolStatus,
+  downloadSchoolExport,
   adminSchoolsKeys,
 } from "@/lib/hooks/admin-schools";
 import { useCitiesByProvince, useProvinces } from "@/lib/hooks/regions";
+import { JENJANG_OPTIONS } from "@/lib/jenjang";
 import type { School } from "@/lib/types";
 
 type SchoolStatus = "active" | "deactivated";
@@ -84,16 +87,22 @@ export default function SystemSchoolsPage() {
   const [searchInput, setSearchInput] = useState("");
   const debouncedSearch = useDebouncedValue(searchInput).trim();
   const [statusFilter, setStatusFilter] = useState<SchoolStatus | "all">("all");
+  const [provinsiFilter, setProvinsiFilter] = useState("");
+  const [kotaFilter, setKotaFilter] = useState("");
+  const [jenjangFilter, setJenjangFilter] = useState("");
   const [createOpen, setCreateOpen] = useState(false);
   const [bulkOpen, setBulkOpen] = useState(false);
   const [editTarget, setEditTarget] = useState<School | null>(null);
   const [inspectedSchoolId, setInspectedSchoolId] = useState("");
+  const [exportDownloading, setExportDownloading] = useState(false);
+  const [exportError, setExportError] = useState(false);
   const queryClient = useQueryClient();
   const [createForm, setCreateForm] = useState<SchoolForm>({ ...EMPTY_FORM });
   const [editForm, setEditForm] = useState<SchoolForm>({ ...EMPTY_FORM });
   const { data: provinces } = useProvinces();
   const { data: createCities } = useCitiesByProvince(createForm.provinsi_id);
   const { data: editCities } = useCitiesByProvince(editForm.provinsi_id);
+  const { data: filterCities } = useCitiesByProvince(provinsiFilter);
 
   // Cursor-based pagination
   const [schools, setSchools] = useState<School[]>([]);
@@ -109,7 +118,7 @@ export default function SystemSchoolsPage() {
   // q/status are now server-side filters, so a filter change must restart
   // pagination at page 1 — otherwise "load more" would keep appending pages
   // fetched under the *previous* filter. Same guard as the students page.
-  const filterKey = `${statusFilter}:${debouncedSearch}`;
+  const filterKey = `${statusFilter}:${debouncedSearch}:${provinsiFilter}:${kotaFilter}:${jenjangFilter}`;
   const pageFilterKeyRef = useRef(filterKey);
 
   useEffect(() => {
@@ -121,9 +130,15 @@ export default function SystemSchoolsPage() {
     }
   }, [filterKey]);
 
-  const { data, isLoading, error } = useAdminSchools({
+  const schoolListFilters = {
     q: debouncedSearch || undefined,
     status: statusFilter === "all" ? undefined : statusFilter,
+    provinsi_id: provinsiFilter || undefined,
+    kota_id: kotaFilter || undefined,
+    school_type: jenjangFilter || undefined,
+  };
+  const { data, isLoading, error } = useAdminSchools({
+    ...schoolListFilters,
     cursor: fetchCursor,
     limit: 20,
   });
@@ -265,6 +280,18 @@ export default function SystemSchoolsPage() {
     if (nextCursor) setFetchCursor(nextCursor);
   };
 
+  const handleExport = async (format: "csv" | "xlsx") => {
+    setExportDownloading(true);
+    setExportError(false);
+    try {
+      await downloadSchoolExport(format, schoolListFilters);
+    } catch {
+      setExportError(true);
+    } finally {
+      setExportDownloading(false);
+    }
+  };
+
   // Loading/error states render inside the table instead of replacing the
   // whole page — an early return would unmount the search input mid-search,
   // dropping its focus every time results refresh (same shape as
@@ -387,6 +414,22 @@ export default function SystemSchoolsPage() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button className="rounded-md" variant="outline" disabled={exportDownloading}>
+                <Download className="mr-1 size-4" />
+                {exportDownloading ? t("schools_export_downloading") : t("schools_export_button")}
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onClick={() => handleExport("csv")}>
+                {t("schools_export_csv")}
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => handleExport("xlsx")}>
+                {t("schools_export_xlsx")}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
           <Button className="rounded-md" variant="outline" onClick={() => setBulkOpen(true)}>
             <Upload className="mr-1 size-4" />
             {t("bulk_school_import_button")}
@@ -397,6 +440,7 @@ export default function SystemSchoolsPage() {
           </Button>
         </div>
       </header>
+      {exportError && <p role="alert" className="text-xs text-danger">{t("schools_export_error")}</p>}
 
       <div className="school-management-workspace overflow-hidden rounded-[20px] border border-line bg-surface shadow-[var(--md-sys-elevation-1)]">
         <div className="flex flex-col gap-3 border-b border-line bg-surface p-4 lg:flex-row lg:items-center">
@@ -429,6 +473,46 @@ export default function SystemSchoolsPage() {
               {t("status_label_inactive")}
             </FilterChip>
           </div>
+        </div>
+
+        <div className="flex flex-wrap gap-2 border-b border-line bg-surface p-4">
+          <select
+            aria-label={t("schools_filter_provinsi")}
+            value={provinsiFilter}
+            onChange={(e) => {
+              setProvinsiFilter(e.target.value);
+              setKotaFilter("");
+            }}
+            className="h-9 rounded-md border border-input bg-transparent px-3 text-xs outline-none focus:border-ring focus:ring-2 focus:ring-brand-300/50"
+          >
+            <option value="">{t("schools_filter_provinsi")}</option>
+            {(provinces ?? []).map((province) => (
+              <option key={province.id} value={province.id}>{province.name}</option>
+            ))}
+          </select>
+          <select
+            aria-label={t("schools_filter_kota")}
+            value={kotaFilter}
+            onChange={(e) => setKotaFilter(e.target.value)}
+            disabled={!provinsiFilter}
+            className="h-9 rounded-md border border-input bg-transparent px-3 text-xs outline-none focus:border-ring focus:ring-2 focus:ring-brand-300/50 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <option value="">{t("schools_filter_kota")}</option>
+            {(filterCities ?? []).map((city) => (
+              <option key={city.id} value={city.id}>{city.name}</option>
+            ))}
+          </select>
+          <select
+            aria-label={t("schools_filter_jenjang")}
+            value={jenjangFilter}
+            onChange={(e) => setJenjangFilter(e.target.value)}
+            className="h-9 rounded-md border border-input bg-transparent px-3 text-xs outline-none focus:border-ring focus:ring-2 focus:ring-brand-300/50"
+          >
+            <option value="">{t("schools_filter_jenjang")}</option>
+            {JENJANG_OPTIONS.map((jenjang) => (
+              <option key={jenjang} value={jenjang}>{jenjang}</option>
+            ))}
+          </select>
         </div>
 
         <div className="grid xl:grid-cols-[minmax(0,1fr)_20rem]">
