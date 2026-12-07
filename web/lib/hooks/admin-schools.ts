@@ -66,23 +66,23 @@ export function useAdminSchools(params?: AdminSchoolsParams) {
 
 // downloadSchoolExport mirrors downloadUnitSalesCsv's fetch+blob+temporary-
 // anchor pattern: a plain async helper, not a hook, since it is called
-// imperatively from a click handler rather than rendered.
-export async function downloadSchoolExport(
-  format: "csv" | "xlsx",
-  filters?: AdminSchoolsParams,
-): Promise<void> {
+// imperatively from a click handler rather than rendered. CSV-only — the
+// backend no longer offers an XLSX export.
+export async function downloadSchoolExport(filters?: AdminSchoolsParams): Promise<void> {
   const { useAuthStore } = await import("@/stores/auth");
   const token = useAuthStore.getState().token;
   const params = schoolFilterSearchParams(filters);
-  params.set("format", format);
   const res = await fetch(`${API_BASE}/admin/schools/export?${params}`, {
     headers: token ? { Authorization: `Bearer ${token}` } : {},
   });
   if (!res.ok) throw new ApiError(`HTTP_${res.status}`, `Failed to download schools: ${res.status}`, res.status);
+  // The backend names the file (school-<timestamp>.csv) via Content-Disposition;
+  // a blob download ignores that header unless we read it back out ourselves.
+  const match = /filename="([^"]+)"/.exec(res.headers.get("Content-Disposition") ?? "");
   const url = URL.createObjectURL(await res.blob());
   const a = document.createElement("a");
   a.href = url;
-  a.download = `sekolah.${format}`;
+  a.download = match?.[1] ?? "school.csv";
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);

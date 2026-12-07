@@ -32,6 +32,13 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import { useDebouncedValue } from "@/lib/hooks/use-debounced-value";
 import { useHasCapability } from "@/lib/hooks/use-capability";
@@ -280,11 +287,11 @@ export default function SystemSchoolsPage() {
     if (nextCursor) setFetchCursor(nextCursor);
   };
 
-  const handleExport = async (format: "csv" | "xlsx") => {
+  const handleExport = async () => {
     setExportDownloading(true);
     setExportError(false);
     try {
-      await downloadSchoolExport(format, schoolListFilters);
+      await downloadSchoolExport(schoolListFilters);
     } catch {
       setExportError(true);
     } finally {
@@ -414,22 +421,10 @@ export default function SystemSchoolsPage() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button className="rounded-md" variant="outline" disabled={exportDownloading}>
-                <Download className="mr-1 size-4" />
-                {exportDownloading ? t("schools_export_downloading") : t("schools_export_button")}
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={() => handleExport("csv")}>
-                {t("schools_export_csv")}
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => handleExport("xlsx")}>
-                {t("schools_export_xlsx")}
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <Button className="rounded-md" variant="outline" disabled={exportDownloading} onClick={handleExport}>
+            <Download className="mr-1 size-4" />
+            {exportDownloading ? t("schools_export_downloading") : t("schools_export_button")}
+          </Button>
           <Button className="rounded-md" variant="outline" onClick={() => setBulkOpen(true)}>
             <Upload className="mr-1 size-4" />
             {t("bulk_school_import_button")}
@@ -443,76 +438,73 @@ export default function SystemSchoolsPage() {
       {exportError && <p role="alert" className="text-xs text-danger">{t("schools_export_error")}</p>}
 
       <div className="school-management-workspace overflow-hidden rounded-[20px] border border-line bg-surface shadow-[var(--md-sys-elevation-1)]">
-        <div className="flex flex-col gap-3 border-b border-line bg-surface p-4 lg:flex-row lg:items-center">
-          <div className="relative min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-3 border-b border-line bg-surface p-4">
+          <div className="relative min-w-0 flex-1 basis-56">
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-400" />
             <Input
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
               placeholder={t("schools_search_placeholder")}
-              className="h-10 rounded-sm bg-surface pl-9 text-xs"
+              className="h-9 rounded-sm bg-surface pl-9 text-xs"
             />
           </div>
-          <div className="flex flex-wrap gap-2">
-            <FilterChip
-              active={statusFilter === "all"}
-              onClick={() => setStatusFilter("all")}
-            >
-              {t("tab_all")}
-            </FilterChip>
-            <FilterChip
-              active={statusFilter === "active"}
-              onClick={() => setStatusFilter("active")}
-            >
-              {t("status_label_active")}
-            </FilterChip>
-            <FilterChip
-              active={statusFilter === "deactivated"}
-              onClick={() => setStatusFilter("deactivated")}
-            >
-              {t("status_label_inactive")}
-            </FilterChip>
-          </div>
-        </div>
 
-        <div className="flex flex-wrap gap-2 border-b border-line bg-surface p-4">
-          <select
-            aria-label={t("schools_filter_provinsi")}
-            value={provinsiFilter}
-            onChange={(e) => {
-              setProvinsiFilter(e.target.value);
+          <Select value={statusFilter} onValueChange={(v) => setStatusFilter(v as SchoolStatus | "all")}>
+            <SelectTrigger aria-label={t("accounts_th_status")} className="h-9 w-[140px] text-xs">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">{t("tab_all")}</SelectItem>
+              <SelectItem value="active">{t("status_label_active")}</SelectItem>
+              <SelectItem value="deactivated">{t("status_label_inactive")}</SelectItem>
+            </SelectContent>
+          </Select>
+
+          <Select
+            value={provinsiFilter || "_all_"}
+            onValueChange={(v) => {
+              setProvinsiFilter(v === "_all_" ? "" : v);
               setKotaFilter("");
             }}
-            className="h-9 rounded-md border border-input bg-transparent px-3 text-xs outline-none focus:border-ring focus:ring-2 focus:ring-brand-300/50"
           >
-            <option value="">{t("schools_filter_provinsi")}</option>
-            {(provinces ?? []).map((province) => (
-              <option key={province.id} value={province.id}>{province.name}</option>
-            ))}
-          </select>
-          <select
-            aria-label={t("schools_filter_kota")}
-            value={kotaFilter}
-            onChange={(e) => setKotaFilter(e.target.value)}
+            <SelectTrigger aria-label={t("schools_filter_provinsi")} className="h-9 w-[160px] text-xs">
+              <SelectValue placeholder={t("schools_filter_provinsi")} />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="_all_">{t("schools_filter_provinsi")}</SelectItem>
+              {(provinces ?? []).map((province) => (
+                <SelectItem key={province.id} value={province.id}>{province.name}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+
+          <Select
+            value={kotaFilter || "_all_"}
+            onValueChange={(v) => setKotaFilter(v === "_all_" ? "" : v)}
             disabled={!provinsiFilter}
-            className="h-9 rounded-md border border-input bg-transparent px-3 text-xs outline-none focus:border-ring focus:ring-2 focus:ring-brand-300/50 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            <option value="">{t("schools_filter_kota")}</option>
-            {(filterCities ?? []).map((city) => (
-              <option key={city.id} value={city.id}>{city.name}</option>
-            ))}
-          </select>
-          <select
-            aria-label={t("schools_filter_jenjang")}
-            value={jenjangFilter}
-            onChange={(e) => setJenjangFilter(e.target.value)}
-            className="h-9 rounded-md border border-input bg-transparent px-3 text-xs outline-none focus:border-ring focus:ring-2 focus:ring-brand-300/50"
-          >
-            <option value="">{t("schools_filter_jenjang")}</option>
-            {JENJANG_OPTIONS.map((jenjang) => (
-              <option key={jenjang} value={jenjang}>{jenjang}</option>
-            ))}
-          </select>
+            <SelectTrigger aria-label={t("schools_filter_kota")} className="h-9 w-[160px] text-xs">
+              <SelectValue placeholder={t("schools_filter_kota")} />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="_all_">{t("schools_filter_kota")}</SelectItem>
+              {(filterCities ?? []).map((city) => (
+                <SelectItem key={city.id} value={city.id}>{city.name}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+
+          <Select value={jenjangFilter || "_all_"} onValueChange={(v) => setJenjangFilter(v === "_all_" ? "" : v)}>
+            <SelectTrigger aria-label={t("schools_filter_jenjang")} className="h-9 w-[140px] text-xs">
+              <SelectValue placeholder={t("schools_filter_jenjang")} />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="_all_">{t("schools_filter_jenjang")}</SelectItem>
+              {JENJANG_OPTIONS.map((jenjang) => (
+                <SelectItem key={jenjang} value={jenjang}>{jenjang}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
 
         <div className="grid xl:grid-cols-[minmax(0,1fr)_20rem]">
@@ -837,29 +829,5 @@ export default function SystemSchoolsPage() {
         </DialogContent>
       </Dialog>
     </div>
-  );
-}
-
-function FilterChip({
-  active,
-  onClick,
-  children,
-}: {
-  active: boolean;
-  onClick: () => void;
-  children: React.ReactNode;
-}) {
-  return (
-    <button
-      onClick={onClick}
-      className={cn(
-        "rounded-lg border px-3 py-[7px] text-xs font-semibold transition-colors",
-        active
-          ? "border-brand-600 bg-brand-600 text-white"
-          : "border-line bg-surface text-ink-600 hover:text-ink-900",
-      )}
-    >
-      {children}
-    </button>
   );
 }

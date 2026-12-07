@@ -198,8 +198,6 @@ func mapServiceError(c echo.Context, err error) error {
 		status, apiErr = http.StatusConflict, APIError{Code: "school_deactivated", Message: err.Error()}
 	case errors.Is(err, service.ErrExportTooLarge):
 		status, apiErr = http.StatusUnprocessableEntity, APIError{Code: "export_too_large", Message: err.Error()}
-	case errors.Is(err, service.ErrInvalidExportFormat):
-		status, apiErr = http.StatusBadRequest, APIError{Code: "invalid_request", Message: err.Error()}
 	case errors.Is(err, service.ErrStudentNotFound):
 		status, apiErr = http.StatusNotFound, APIError{Code: "student_not_found", Message: err.Error()}
 	case errors.Is(err, service.ErrInvalidJenjang):

@@ -120,6 +120,7 @@ func TestListSchoolsForExport_includesProvinceAndCityNames(t *testing.T) {
 
 	row := rows[0]
 	require.Equal(t, "Named Export School "+suffix, row.Name)
+	require.Equal(t, "named_"+suffix, row.Code)
 	require.NotNil(t, row.NPSN)
 	require.Equal(t, npsn, *row.NPSN)
 	require.ElementsMatch(t, []string{"SMA", "SMK"}, row.SchoolTypes)
@@ -129,6 +130,9 @@ func TestListSchoolsForExport_includesProvinceAndCityNames(t *testing.T) {
 	require.Equal(t, "Named_"+suffix+" City", *row.KotaName)
 	require.NotNil(t, row.Alamat)
 	require.Equal(t, alamat, *row.Alamat)
+	require.Equal(t, "active", row.Status)
+	require.Equal(t, 0, row.StudentCount, "no students registered to this fresh school")
+	require.False(t, row.CreatedAt.IsZero())
 }
 
 func TestListSchoolsForExport_respectsStatusAndSchoolTypeFilters(t *testing.T) {

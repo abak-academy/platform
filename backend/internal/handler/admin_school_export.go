@@ -21,31 +21,20 @@ func schoolExportTimestamp() string {
 }
 
 // AdminExportSchools returns the current schools:read-filtered school set as
-// a CSV or XLSX download.
+// a CSV download.
 func (h *Handler) AdminExportSchools(c echo.Context) error {
-	format := c.QueryParam("format")
-	if format == "" {
-		format = "csv"
-	}
-
 	data, err := h.svc.AdminExportSchools(c.Request().Context(), service.AdminExportSchoolsParams{
 		Q:          c.QueryParam("q"),
 		Status:     c.QueryParam("status"),
 		ProvinsiID: c.QueryParam("provinsi_id"),
 		KotaID:     c.QueryParam("kota_id"),
 		SchoolType: c.QueryParam("school_type"),
-		Format:     format,
 	})
 	if err != nil {
 		return mapServiceError(c, err)
 	}
 
-	filename := fmt.Sprintf("sekolah_%s.%s", schoolExportTimestamp(), format)
+	filename := fmt.Sprintf("school-%s.csv", schoolExportTimestamp())
 	c.Response().Header().Set("Content-Disposition", fmt.Sprintf(`attachment; filename="%s"`, filename))
-
-	contentType := "text/csv; charset=utf-8"
-	if format == "xlsx" {
-		contentType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-	}
-	return c.Blob(http.StatusOK, contentType, data)
+	return c.Blob(http.StatusOK, "text/csv; charset=utf-8", data)
 }

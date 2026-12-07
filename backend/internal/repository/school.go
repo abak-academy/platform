@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"time"
 
 	"akademi-bimbel/internal/model"
 )
@@ -172,15 +173,20 @@ func (r *Repository) CountSchoolsAdmin(ctx context.Context, filter SchoolAdminFi
 }
 
 // SchoolExportRow is one row of ListSchoolsForExport: the admin export needs
-// province/city names, not just their IDs, so it is a distinct shape from
-// SchoolAdminRow rather than reusing it.
+// province/city names and a computed student count, not just the raw
+// school columns, so it is a distinct shape from SchoolAdminRow rather than
+// reusing it.
 type SchoolExportRow struct {
 	NPSN         *string
+	Code         string
 	Name         string
 	SchoolTypes  []string
 	ProvinsiName *string
 	KotaName     *string
 	Alamat       *string
+	Status       string
+	StudentCount int
+	CreatedAt    time.Time
 }
 
 // ListSchoolsForExport returns every school matching filter, unpaginated —
@@ -189,7 +195,9 @@ type SchoolExportRow struct {
 // expected to bound the result with CountSchoolsAdmin first; this method
 // does not enforce a cap itself.
 func (r *Repository) ListSchoolsForExport(ctx context.Context, filter SchoolAdminFilter) ([]SchoolExportRow, error) {
-	query := `SELECT s.npsn, s.name, s.school_types, p.name, c.name, s.alamat
+	query := `SELECT s.npsn, s.code, s.name, s.school_types, p.name, c.name, s.alamat, s.status,
+		(SELECT COUNT(*) FROM users WHERE school_id = s.id AND role = 'student' AND status != 'deleted') AS student_count,
+		s.created_at
 		FROM school s
 		LEFT JOIN province p ON p.id = s.provinsi_id
 		LEFT JOIN city c ON c.id = s.kota_id
@@ -208,7 +216,10 @@ func (r *Repository) ListSchoolsForExport(ctx context.Context, filter SchoolAdmi
 	out := []SchoolExportRow{}
 	for rows.Next() {
 		var row SchoolExportRow
-		if err := rows.Scan(&row.NPSN, &row.Name, &row.SchoolTypes, &row.ProvinsiName, &row.KotaName, &row.Alamat); err != nil {
+		if err := rows.Scan(
+			&row.NPSN, &row.Code, &row.Name, &row.SchoolTypes, &row.ProvinsiName, &row.KotaName, &row.Alamat,
+			&row.Status, &row.StudentCount, &row.CreatedAt,
+		); err != nil {
 			return nil, err
 		}
 		out = append(out, row)

@@ -6,22 +6,36 @@ import (
 	"context"
 	"encoding/csv"
 	"fmt"
+	"strconv"
 	"strings"
-
-	"github.com/xuri/excelize/v2"
+	"time"
 )
 
-var schoolExportColumns = []string{"NPSN", "Nama Sekolah", "Jenjang", "Provinsi", "Kota/Kabupaten", "Alamat"}
+var schoolExportColumns = []string{"NPSN", "Kode Sekolah", "Nama Sekolah", "Jenjang", "Provinsi", "Kota/Kabupaten", "Alamat", "Status", "Jumlah Siswa Terdaftar", "Tanggal Dibuat"}
 
 func schoolExportRowFields(row repository.SchoolExportRow) []string {
 	return csvSafeRow(
 		strOrEmpty(row.NPSN),
+		row.Code,
 		row.Name,
 		strings.Join(row.SchoolTypes, "; "),
 		strOrEmpty(row.ProvinsiName),
 		strOrEmpty(row.KotaName),
 		strOrEmpty(row.Alamat),
+		row.Status,
+		strconv.Itoa(row.StudentCount),
+		schoolExportDate(row.CreatedAt),
 	)
+}
+
+// schoolExportDate matches schoolExportTimestamp's WIB convention (handler
+// package) so the export's date column agrees with the file's timestamp.
+func schoolExportDate(t time.Time) string {
+	loc, err := time.LoadLocation("Asia/Jakarta")
+	if err != nil {
+		loc = time.UTC
+	}
+	return t.In(loc).Format("2006-01-02")
 }
 
 func strOrEmpty(v *string) string {
@@ -41,24 +55,19 @@ func strOrEmpty(v *string) string {
 var schoolExportMaxRows = 20000
 
 // AdminExportSchoolsParams mirrors AdminListSchoolsParams' filters, without
-// cursor/limit (export always returns the full filtered set), plus the
-// requested output Format ("csv" or "xlsx").
+// cursor/limit (export always returns the full filtered set).
 type AdminExportSchoolsParams struct {
 	Q          string
 	Status     string
 	ProvinsiID string
 	KotaID     string
 	SchoolType string
-	Format     string
 }
 
-// AdminExportSchools returns the export file bytes for every school matching
+// AdminExportSchools returns the CSV export bytes for every school matching
 // params' filters. Returns ErrExportTooLarge instead of running the full
 // unbounded fetch when the filtered count exceeds schoolExportMaxRows.
 func (s *Service) AdminExportSchools(ctx context.Context, params AdminExportSchoolsParams) ([]byte, error) {
-	if params.Format != "csv" && params.Format != "xlsx" {
-		return nil, fmt.Errorf("%w: %s", ErrInvalidExportFormat, params.Format)
-	}
 	if params.Status != "" && params.Status != "active" && params.Status != "deactivated" {
 		return nil, fmt.Errorf("%w: %s", ErrInvalidStatusFilter, params.Status)
 	}
@@ -84,15 +93,12 @@ func (s *Service) AdminExportSchools(ctx context.Context, params AdminExportScho
 		return nil, err
 	}
 
-	if params.Format == "xlsx" {
-		return BuildSchoolExportXLSX(rows)
-	}
 	return BuildSchoolExportCSV(rows)
 }
 
-// BuildSchoolExportCSV renders rows as CSV: NPSN, Nama Sekolah, Jenjang,
-// Provinsi, Kota/Kabupaten, Alamat — the same column set and order as
-// BuildSchoolExportXLSX.
+// BuildSchoolExportCSV renders rows as CSV: NPSN, Kode Sekolah, Nama Sekolah,
+// Jenjang, Provinsi, Kota/Kabupaten, Alamat, Status, Jumlah Siswa Terdaftar,
+// Tanggal Dibuat.
 func BuildSchoolExportCSV(rows []repository.SchoolExportRow) ([]byte, error) {
 	var buf bytes.Buffer
 	w := csv.NewWriter(&buf)
@@ -106,45 +112,6 @@ func BuildSchoolExportCSV(rows []repository.SchoolExportRow) ([]byte, error) {
 	}
 	w.Flush()
 	if err := w.Error(); err != nil {
-		return nil, err
-	}
-	return buf.Bytes(), nil
-}
-
-// BuildSchoolExportXLSX renders rows as a single-sheet XLSX workbook with
-// the same columns as BuildSchoolExportCSV.
-func BuildSchoolExportXLSX(rows []repository.SchoolExportRow) ([]byte, error) {
-	f := excelize.NewFile()
-	defer func() { _ = f.Close() }()
-
-	const sheet = "Sekolah"
-	index, err := f.NewSheet(sheet)
-	if err != nil {
-		return nil, err
-	}
-	f.SetActiveSheet(index)
-	f.DeleteSheet("Sheet1")
-
-	if err := f.SetSheetRow(sheet, "A1", &schoolExportColumns); err != nil {
-		return nil, err
-	}
-	for i, row := range rows {
-		cell, err := excelize.CoordinatesToCellName(1, i+2)
-		if err != nil {
-			return nil, err
-		}
-		fields := schoolExportRowFields(row)
-		values := make([]any, len(fields))
-		for j, v := range fields {
-			values[j] = v
-		}
-		if err := f.SetSheetRow(sheet, cell, &values); err != nil {
-			return nil, err
-		}
-	}
-
-	var buf bytes.Buffer
-	if err := f.Write(&buf); err != nil {
 		return nil, err
 	}
 	return buf.Bytes(), nil

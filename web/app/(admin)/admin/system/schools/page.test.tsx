@@ -57,6 +57,32 @@ vi.mock("@/lib/hooks/admin-schools", () => ({
   adminSchoolsKeys: { all: ["admin", "schools"] },
 }));
 
+// Radix Select needs real pointer-capture/scrollIntoView support jsdom
+// doesn't provide, so every page that filters through it (e.g. ParticipantPicker)
+// mocks it down to a plain native <select> for tests.
+vi.mock("@/components/ui/select", () => ({
+  Select: ({
+    children,
+    value,
+    onValueChange,
+    ...rest
+  }: {
+    children: React.ReactNode;
+    value: string;
+    onValueChange: (value: string) => void;
+  }) => (
+    <select value={value} onChange={(event) => onValueChange(event.target.value)} {...rest}>
+      {children}
+    </select>
+  ),
+  SelectTrigger: () => null,
+  SelectValue: () => null,
+  SelectContent: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+  SelectItem: ({ children, value }: { children: React.ReactNode; value: string }) => (
+    <option value={value}>{children}</option>
+  ),
+}));
+
 vi.mock("@/lib/hooks/regions", () => ({
   useProvinces: () => ({
     data: [
@@ -262,16 +288,14 @@ describe("SystemSchoolsPage", () => {
     expect(screen.getAllByText("500").length).toBeGreaterThanOrEqual(1);
   });
 
-  it("renders filter chips", async () => {
+  it("renders status, provinsi, kota, and jenjang as one row of filter dropdowns", async () => {
     renderPage(<SystemSchoolsPage />);
 
     await waitFor(() => {
       expect(screen.getByText("SMAN 1 Jakarta")).toBeInTheDocument();
     });
 
-    expect(screen.getByRole("button", { name: /^semua$/i })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /^aktif$/i })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /^nonaktif$/i })).toBeInTheDocument();
+    expect(screen.getAllByRole("combobox")).toHaveLength(4);
   });
 
   it("opens create dialog and calls create mutation on save", async () => {
@@ -541,7 +565,8 @@ describe("SystemSchoolsPage", () => {
 
     await waitFor(() => expect(screen.getByText("SMAN 1 Jakarta")).toBeInTheDocument());
 
-    fireEvent.click(screen.getByRole("button", { name: /^aktif$/i }));
+    const [statusSelect] = screen.getAllByRole("combobox");
+    fireEvent.change(statusSelect, { target: { value: "active" } });
 
     await waitFor(() => {
       const last = useAdminSchoolsCalls.at(-1) as { status?: string } | undefined;
@@ -646,7 +671,8 @@ describe("SystemSchoolsPage", () => {
       expect(last?.cursor).toBe("cursor-next");
     });
 
-    fireEvent.click(screen.getByRole("button", { name: /^aktif$/i }));
+    const [statusSelect] = screen.getAllByRole("combobox");
+    fireEvent.change(statusSelect, { target: { value: "active" } });
 
     await waitFor(() => {
       const last = useAdminSchoolsCalls.at(-1) as { cursor?: string; status?: string } | undefined;
@@ -725,9 +751,9 @@ describe("SystemSchoolsPage", () => {
     renderPage(<SystemSchoolsPage />);
     await waitFor(() => expect(screen.getByText("SMAN 1 Jakarta")).toBeInTheDocument());
 
-    fireEvent.change(screen.getByLabelText("Provinsi", { selector: "select" }), {
-      target: { value: "31" },
-    });
+    // Combobox order: status, provinsi, kota, jenjang.
+    const [, provinsiSelect, kotaSelect] = screen.getAllByRole("combobox");
+    fireEvent.change(provinsiSelect, { target: { value: "31" } });
 
     await waitFor(() => {
       const last = useAdminSchoolsCalls.at(-1) as { provinsi_id?: string; kota_id?: string } | undefined;
@@ -735,16 +761,14 @@ describe("SystemSchoolsPage", () => {
       expect(last?.kota_id).toBeUndefined();
     });
 
-    fireEvent.change(screen.getByLabelText("Kota/Kabupaten"), { target: { value: "3171" } });
+    fireEvent.change(kotaSelect, { target: { value: "3171" } });
     await waitFor(() => {
       const last = useAdminSchoolsCalls.at(-1) as { kota_id?: string } | undefined;
       expect(last?.kota_id).toBe("3171");
     });
 
     // Changing provinsi again must clear the now-stale kota selection.
-    fireEvent.change(screen.getByLabelText("Provinsi", { selector: "select" }), {
-      target: { value: "32" },
-    });
+    fireEvent.change(provinsiSelect, { target: { value: "32" } });
     await waitFor(() => {
       const last = useAdminSchoolsCalls.at(-1) as { provinsi_id?: string; kota_id?: string } | undefined;
       expect(last?.provinsi_id).toBe("32");
@@ -756,7 +780,8 @@ describe("SystemSchoolsPage", () => {
     renderPage(<SystemSchoolsPage />);
     await waitFor(() => expect(screen.getByText("SMAN 1 Jakarta")).toBeInTheDocument());
 
-    fireEvent.change(screen.getByLabelText("Jenjang"), { target: { value: "SMA" } });
+    const comboboxes = screen.getAllByRole("combobox");
+    fireEvent.change(comboboxes[comboboxes.length - 1], { target: { value: "SMA" } });
 
     await waitFor(() => {
       const last = useAdminSchoolsCalls.at(-1) as { school_type?: string } | undefined;
@@ -764,36 +789,23 @@ describe("SystemSchoolsPage", () => {
     });
   });
 
-  it("exports CSV with the current filters when 'Unduh CSV' is chosen", async () => {
+  it("exports CSV with the current filters when 'Unduh' is clicked", async () => {
     renderPage(<SystemSchoolsPage />);
     await waitFor(() => expect(screen.getByText("SMAN 1 Jakarta")).toBeInTheDocument());
 
-    fireEvent.change(screen.getByLabelText("Jenjang"), { target: { value: "SMA" } });
+    const comboboxes = screen.getAllByRole("combobox");
+    fireEvent.change(comboboxes[comboboxes.length - 1], { target: { value: "SMA" } });
     await waitFor(() => {
       const last = useAdminSchoolsCalls.at(-1) as { school_type?: string } | undefined;
       expect(last?.school_type).toBe("SMA");
     });
 
-    fireEvent.pointerDown(screen.getByRole("button", { name: "Unduh" }), { button: 0 });
-    fireEvent.click(await screen.findByText("Unduh CSV"));
+    fireEvent.click(screen.getByRole("button", { name: "Unduh" }));
 
     await waitFor(() => {
       expect(mockDownloadSchoolExport).toHaveBeenCalledWith(
-        "csv",
         expect.objectContaining({ school_type: "SMA" }),
       );
-    });
-  });
-
-  it("exports XLSX with the current filters when 'Unduh Excel' is chosen", async () => {
-    renderPage(<SystemSchoolsPage />);
-    await waitFor(() => expect(screen.getByText("SMAN 1 Jakarta")).toBeInTheDocument());
-
-    fireEvent.pointerDown(screen.getByRole("button", { name: "Unduh" }), { button: 0 });
-    fireEvent.click(await screen.findByText("Unduh Excel"));
-
-    await waitFor(() => {
-      expect(mockDownloadSchoolExport).toHaveBeenCalledWith("xlsx", expect.anything());
     });
   });
 
@@ -806,8 +818,7 @@ describe("SystemSchoolsPage", () => {
     renderPage(<SystemSchoolsPage />);
     await waitFor(() => expect(screen.getByText("SMAN 1 Jakarta")).toBeInTheDocument());
 
-    fireEvent.pointerDown(screen.getByRole("button", { name: "Unduh" }), { button: 0 });
-    fireEvent.click(await screen.findByText("Unduh CSV"));
+    fireEvent.click(screen.getByRole("button", { name: "Unduh" }));
 
     const exportButton = await screen.findByRole("button", { name: "Mengunduh…" });
     expect(exportButton).toBeDisabled();
@@ -825,8 +836,7 @@ describe("SystemSchoolsPage", () => {
     renderPage(<SystemSchoolsPage />);
     await waitFor(() => expect(screen.getByText("SMAN 1 Jakarta")).toBeInTheDocument());
 
-    fireEvent.pointerDown(screen.getByRole("button", { name: "Unduh" }), { button: 0 });
-    fireEvent.click(await screen.findByText("Unduh CSV"));
+    fireEvent.click(screen.getByRole("button", { name: "Unduh" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Gagal mengunduh data sekolah. Coba lagi.",
