@@ -43,6 +43,8 @@ let changeStatusState = { mutate: mockMutate, mutateAsync: mockMutateAsync, isPe
 // to the server, not just filtered client-side.
 const useAdminSchoolsCalls: unknown[] = [];
 
+const { mockDownloadSchoolExport } = vi.hoisted(() => ({ mockDownloadSchoolExport: vi.fn() }));
+
 vi.mock("@/lib/hooks/admin-schools", () => ({
   useAdminSchools: (params: unknown) => {
     useAdminSchoolsCalls.push(params);
@@ -51,7 +53,34 @@ vi.mock("@/lib/hooks/admin-schools", () => ({
   useCreateSchool: () => createState,
   useUpdateSchool: () => updateState,
   useChangeSchoolStatus: () => changeStatusState,
+  downloadSchoolExport: mockDownloadSchoolExport,
   adminSchoolsKeys: { all: ["admin", "schools"] },
+}));
+
+// Radix Select needs real pointer-capture/scrollIntoView support jsdom
+// doesn't provide, so every page that filters through it (e.g. ParticipantPicker)
+// mocks it down to a plain native <select> for tests.
+vi.mock("@/components/ui/select", () => ({
+  Select: ({
+    children,
+    value,
+    onValueChange,
+    ...rest
+  }: {
+    children: React.ReactNode;
+    value: string;
+    onValueChange: (value: string) => void;
+  }) => (
+    <select value={value} onChange={(event) => onValueChange(event.target.value)} {...rest}>
+      {children}
+    </select>
+  ),
+  SelectTrigger: () => null,
+  SelectValue: () => null,
+  SelectContent: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+  SelectItem: ({ children, value }: { children: React.ReactNode; value: string }) => (
+    <option value={value}>{children}</option>
+  ),
 }));
 
 vi.mock("@/lib/hooks/regions", () => ({
@@ -169,6 +198,8 @@ describe("SystemSchoolsPage", () => {
     bulkEnqueueMutateAsync.mockReset();
     jobStatusState = { data: null };
     mockCanWrite = true;
+    mockDownloadSchoolExport.mockReset();
+    mockDownloadSchoolExport.mockResolvedValue(undefined);
   });
 
   // A prior test throwing before vi.useRealTimers() would otherwise leave
@@ -257,16 +288,14 @@ describe("SystemSchoolsPage", () => {
     expect(screen.getAllByText("500").length).toBeGreaterThanOrEqual(1);
   });
 
-  it("renders filter chips", async () => {
+  it("renders status, provinsi, kota, and jenjang as one row of filter dropdowns", async () => {
     renderPage(<SystemSchoolsPage />);
 
     await waitFor(() => {
       expect(screen.getByText("SMAN 1 Jakarta")).toBeInTheDocument();
     });
 
-    expect(screen.getByRole("button", { name: /^semua$/i })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /^aktif$/i })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /^nonaktif$/i })).toBeInTheDocument();
+    expect(screen.getAllByRole("combobox")).toHaveLength(4);
   });
 
   it("opens create dialog and calls create mutation on save", async () => {
@@ -536,7 +565,8 @@ describe("SystemSchoolsPage", () => {
 
     await waitFor(() => expect(screen.getByText("SMAN 1 Jakarta")).toBeInTheDocument());
 
-    fireEvent.click(screen.getByRole("button", { name: /^aktif$/i }));
+    const [statusSelect] = screen.getAllByRole("combobox");
+    fireEvent.change(statusSelect, { target: { value: "active" } });
 
     await waitFor(() => {
       const last = useAdminSchoolsCalls.at(-1) as { status?: string } | undefined;
@@ -641,7 +671,8 @@ describe("SystemSchoolsPage", () => {
       expect(last?.cursor).toBe("cursor-next");
     });
 
-    fireEvent.click(screen.getByRole("button", { name: /^aktif$/i }));
+    const [statusSelect] = screen.getAllByRole("combobox");
+    fireEvent.change(statusSelect, { target: { value: "active" } });
 
     await waitFor(() => {
       const last = useAdminSchoolsCalls.at(-1) as { cursor?: string; status?: string } | undefined;
@@ -714,5 +745,101 @@ describe("SystemSchoolsPage", () => {
       const last = useAdminSchoolsCalls.at(-1) as { cursor?: string } | undefined;
       expect(last?.cursor).toBeUndefined();
     });
+  });
+
+  it("sends the provinsi filter to the server and resets kota when provinsi changes", async () => {
+    renderPage(<SystemSchoolsPage />);
+    await waitFor(() => expect(screen.getByText("SMAN 1 Jakarta")).toBeInTheDocument());
+
+    // Combobox order: status, provinsi, kota, jenjang.
+    const [, provinsiSelect, kotaSelect] = screen.getAllByRole("combobox");
+    fireEvent.change(provinsiSelect, { target: { value: "31" } });
+
+    await waitFor(() => {
+      const last = useAdminSchoolsCalls.at(-1) as { provinsi_id?: string; kota_id?: string } | undefined;
+      expect(last?.provinsi_id).toBe("31");
+      expect(last?.kota_id).toBeUndefined();
+    });
+
+    fireEvent.change(kotaSelect, { target: { value: "3171" } });
+    await waitFor(() => {
+      const last = useAdminSchoolsCalls.at(-1) as { kota_id?: string } | undefined;
+      expect(last?.kota_id).toBe("3171");
+    });
+
+    // Changing provinsi again must clear the now-stale kota selection.
+    fireEvent.change(provinsiSelect, { target: { value: "32" } });
+    await waitFor(() => {
+      const last = useAdminSchoolsCalls.at(-1) as { provinsi_id?: string; kota_id?: string } | undefined;
+      expect(last?.provinsi_id).toBe("32");
+      expect(last?.kota_id).toBeUndefined();
+    });
+  });
+
+  it("sends the jenjang filter to the server as school_type", async () => {
+    renderPage(<SystemSchoolsPage />);
+    await waitFor(() => expect(screen.getByText("SMAN 1 Jakarta")).toBeInTheDocument());
+
+    const comboboxes = screen.getAllByRole("combobox");
+    fireEvent.change(comboboxes[comboboxes.length - 1], { target: { value: "SMA" } });
+
+    await waitFor(() => {
+      const last = useAdminSchoolsCalls.at(-1) as { school_type?: string } | undefined;
+      expect(last?.school_type).toBe("SMA");
+    });
+  });
+
+  it("exports CSV with the current filters when 'Unduh' is clicked", async () => {
+    renderPage(<SystemSchoolsPage />);
+    await waitFor(() => expect(screen.getByText("SMAN 1 Jakarta")).toBeInTheDocument());
+
+    const comboboxes = screen.getAllByRole("combobox");
+    fireEvent.change(comboboxes[comboboxes.length - 1], { target: { value: "SMA" } });
+    await waitFor(() => {
+      const last = useAdminSchoolsCalls.at(-1) as { school_type?: string } | undefined;
+      expect(last?.school_type).toBe("SMA");
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Unduh" }));
+
+    await waitFor(() => {
+      expect(mockDownloadSchoolExport).toHaveBeenCalledWith(
+        expect.objectContaining({ school_type: "SMA" }),
+      );
+    });
+  });
+
+  it("disables the export button and shows a downloading label while the download is in flight", async () => {
+    let resolveDownload: () => void = () => {};
+    mockDownloadSchoolExport.mockImplementation(
+      () => new Promise<void>((resolve) => { resolveDownload = resolve; }),
+    );
+
+    renderPage(<SystemSchoolsPage />);
+    await waitFor(() => expect(screen.getByText("SMAN 1 Jakarta")).toBeInTheDocument());
+
+    fireEvent.click(screen.getByRole("button", { name: "Unduh" }));
+
+    const exportButton = await screen.findByRole("button", { name: "Mengunduh…" });
+    expect(exportButton).toBeDisabled();
+
+    await act(async () => {
+      resolveDownload();
+    });
+
+    await waitFor(() => expect(screen.getByRole("button", { name: "Unduh" })).not.toBeDisabled());
+  });
+
+  it("shows an error message when the export download fails", async () => {
+    mockDownloadSchoolExport.mockRejectedValueOnce(new Error("boom"));
+
+    renderPage(<SystemSchoolsPage />);
+    await waitFor(() => expect(screen.getByText("SMAN 1 Jakarta")).toBeInTheDocument());
+
+    fireEvent.click(screen.getByRole("button", { name: "Unduh" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Gagal mengunduh data sekolah. Coba lagi.",
+    );
   });
 });

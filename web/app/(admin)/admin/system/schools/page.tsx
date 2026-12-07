@@ -8,6 +8,7 @@ import {
   Lock,
   Search,
   Upload,
+  Download,
 } from "lucide-react";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
@@ -31,6 +32,13 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import { useDebouncedValue } from "@/lib/hooks/use-debounced-value";
 import { useHasCapability } from "@/lib/hooks/use-capability";
@@ -40,9 +48,11 @@ import {
   useCreateSchool,
   useUpdateSchool,
   useChangeSchoolStatus,
+  downloadSchoolExport,
   adminSchoolsKeys,
 } from "@/lib/hooks/admin-schools";
 import { useCitiesByProvince, useProvinces } from "@/lib/hooks/regions";
+import { JENJANG_OPTIONS } from "@/lib/jenjang";
 import type { School } from "@/lib/types";
 
 type SchoolStatus = "active" | "deactivated";
@@ -84,16 +94,22 @@ export default function SystemSchoolsPage() {
   const [searchInput, setSearchInput] = useState("");
   const debouncedSearch = useDebouncedValue(searchInput).trim();
   const [statusFilter, setStatusFilter] = useState<SchoolStatus | "all">("all");
+  const [provinsiFilter, setProvinsiFilter] = useState("");
+  const [kotaFilter, setKotaFilter] = useState("");
+  const [jenjangFilter, setJenjangFilter] = useState("");
   const [createOpen, setCreateOpen] = useState(false);
   const [bulkOpen, setBulkOpen] = useState(false);
   const [editTarget, setEditTarget] = useState<School | null>(null);
   const [inspectedSchoolId, setInspectedSchoolId] = useState("");
+  const [exportDownloading, setExportDownloading] = useState(false);
+  const [exportError, setExportError] = useState(false);
   const queryClient = useQueryClient();
   const [createForm, setCreateForm] = useState<SchoolForm>({ ...EMPTY_FORM });
   const [editForm, setEditForm] = useState<SchoolForm>({ ...EMPTY_FORM });
   const { data: provinces } = useProvinces();
   const { data: createCities } = useCitiesByProvince(createForm.provinsi_id);
   const { data: editCities } = useCitiesByProvince(editForm.provinsi_id);
+  const { data: filterCities } = useCitiesByProvince(provinsiFilter);
 
   // Cursor-based pagination
   const [schools, setSchools] = useState<School[]>([]);
@@ -109,7 +125,7 @@ export default function SystemSchoolsPage() {
   // q/status are now server-side filters, so a filter change must restart
   // pagination at page 1 — otherwise "load more" would keep appending pages
   // fetched under the *previous* filter. Same guard as the students page.
-  const filterKey = `${statusFilter}:${debouncedSearch}`;
+  const filterKey = `${statusFilter}:${debouncedSearch}:${provinsiFilter}:${kotaFilter}:${jenjangFilter}`;
   const pageFilterKeyRef = useRef(filterKey);
 
   useEffect(() => {
@@ -121,9 +137,15 @@ export default function SystemSchoolsPage() {
     }
   }, [filterKey]);
 
-  const { data, isLoading, error } = useAdminSchools({
+  const schoolListFilters = {
     q: debouncedSearch || undefined,
     status: statusFilter === "all" ? undefined : statusFilter,
+    provinsi_id: provinsiFilter || undefined,
+    kota_id: kotaFilter || undefined,
+    school_type: jenjangFilter || undefined,
+  };
+  const { data, isLoading, error } = useAdminSchools({
+    ...schoolListFilters,
     cursor: fetchCursor,
     limit: 20,
   });
@@ -265,6 +287,18 @@ export default function SystemSchoolsPage() {
     if (nextCursor) setFetchCursor(nextCursor);
   };
 
+  const handleExport = async () => {
+    setExportDownloading(true);
+    setExportError(false);
+    try {
+      await downloadSchoolExport(schoolListFilters);
+    } catch {
+      setExportError(true);
+    } finally {
+      setExportDownloading(false);
+    }
+  };
+
   // Loading/error states render inside the table instead of replacing the
   // whole page — an early return would unmount the search input mid-search,
   // dropping its focus every time results refresh (same shape as
@@ -387,6 +421,10 @@ export default function SystemSchoolsPage() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
+          <Button className="rounded-md" variant="outline" disabled={exportDownloading} onClick={handleExport}>
+            <Download className="mr-1 size-4" />
+            {exportDownloading ? t("schools_export_downloading") : t("schools_export_button")}
+          </Button>
           <Button className="rounded-md" variant="outline" onClick={() => setBulkOpen(true)}>
             <Upload className="mr-1 size-4" />
             {t("bulk_school_import_button")}
@@ -397,38 +435,76 @@ export default function SystemSchoolsPage() {
           </Button>
         </div>
       </header>
+      {exportError && <p role="alert" className="text-xs text-danger">{t("schools_export_error")}</p>}
 
       <div className="school-management-workspace overflow-hidden rounded-[20px] border border-line bg-surface shadow-[var(--md-sys-elevation-1)]">
-        <div className="flex flex-col gap-3 border-b border-line bg-surface p-4 lg:flex-row lg:items-center">
-          <div className="relative min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-3 border-b border-line bg-surface p-4">
+          <div className="relative min-w-0 flex-1 basis-56">
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-400" />
             <Input
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
               placeholder={t("schools_search_placeholder")}
-              className="h-10 rounded-sm bg-surface pl-9 text-xs"
+              className="h-9 rounded-sm bg-surface pl-9 text-xs"
             />
           </div>
-          <div className="flex flex-wrap gap-2">
-            <FilterChip
-              active={statusFilter === "all"}
-              onClick={() => setStatusFilter("all")}
-            >
-              {t("tab_all")}
-            </FilterChip>
-            <FilterChip
-              active={statusFilter === "active"}
-              onClick={() => setStatusFilter("active")}
-            >
-              {t("status_label_active")}
-            </FilterChip>
-            <FilterChip
-              active={statusFilter === "deactivated"}
-              onClick={() => setStatusFilter("deactivated")}
-            >
-              {t("status_label_inactive")}
-            </FilterChip>
-          </div>
+
+          <Select value={statusFilter} onValueChange={(v) => setStatusFilter(v as SchoolStatus | "all")}>
+            <SelectTrigger aria-label={t("accounts_th_status")} className="h-9 w-[140px] text-xs">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">{t("tab_all")}</SelectItem>
+              <SelectItem value="active">{t("status_label_active")}</SelectItem>
+              <SelectItem value="deactivated">{t("status_label_inactive")}</SelectItem>
+            </SelectContent>
+          </Select>
+
+          <Select
+            value={provinsiFilter || "_all_"}
+            onValueChange={(v) => {
+              setProvinsiFilter(v === "_all_" ? "" : v);
+              setKotaFilter("");
+            }}
+          >
+            <SelectTrigger aria-label={t("schools_filter_provinsi")} className="h-9 w-[160px] text-xs">
+              <SelectValue placeholder={t("schools_filter_provinsi")} />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="_all_">{t("schools_filter_provinsi")}</SelectItem>
+              {(provinces ?? []).map((province) => (
+                <SelectItem key={province.id} value={province.id}>{province.name}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+
+          <Select
+            value={kotaFilter || "_all_"}
+            onValueChange={(v) => setKotaFilter(v === "_all_" ? "" : v)}
+            disabled={!provinsiFilter}
+          >
+            <SelectTrigger aria-label={t("schools_filter_kota")} className="h-9 w-[160px] text-xs">
+              <SelectValue placeholder={t("schools_filter_kota")} />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="_all_">{t("schools_filter_kota")}</SelectItem>
+              {(filterCities ?? []).map((city) => (
+                <SelectItem key={city.id} value={city.id}>{city.name}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+
+          <Select value={jenjangFilter || "_all_"} onValueChange={(v) => setJenjangFilter(v === "_all_" ? "" : v)}>
+            <SelectTrigger aria-label={t("schools_filter_jenjang")} className="h-9 w-[140px] text-xs">
+              <SelectValue placeholder={t("schools_filter_jenjang")} />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="_all_">{t("schools_filter_jenjang")}</SelectItem>
+              {JENJANG_OPTIONS.map((jenjang) => (
+                <SelectItem key={jenjang} value={jenjang}>{jenjang}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
 
         <div className="grid xl:grid-cols-[minmax(0,1fr)_20rem]">
@@ -753,29 +829,5 @@ export default function SystemSchoolsPage() {
         </DialogContent>
       </Dialog>
     </div>
-  );
-}
-
-function FilterChip({
-  active,
-  onClick,
-  children,
-}: {
-  active: boolean;
-  onClick: () => void;
-  children: React.ReactNode;
-}) {
-  return (
-    <button
-      onClick={onClick}
-      className={cn(
-        "rounded-lg border px-3 py-[7px] text-xs font-semibold transition-colors",
-        active
-          ? "border-brand-600 bg-brand-600 text-white"
-          : "border-line bg-surface text-ink-600 hover:text-ink-900",
-      )}
-    >
-      {children}
-    </button>
   );
 }

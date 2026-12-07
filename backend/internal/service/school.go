@@ -108,10 +108,13 @@ func mapSchoolWriteError(err error) error {
 // AdminListSchools, mirroring the StudentFilter convention used for the
 // students list.
 type AdminListSchoolsParams struct {
-	Limit  int
-	Cursor string
-	Q      string
-	Status string
+	Limit      int
+	Cursor     string
+	Q          string
+	Status     string
+	ProvinsiID string
+	KotaID     string
+	SchoolType string
 }
 
 // AdminListSchools returns schools cursor-paginated (keyset on name+id, see
@@ -122,10 +125,13 @@ func (s *Service) AdminListSchools(ctx context.Context, params AdminListSchoolsP
 	}
 
 	filter := repository.SchoolAdminFilter{
-		Q:      params.Q,
-		Status: params.Status,
-		Cursor: params.Cursor,
-		Limit:  params.Limit,
+		Q:          params.Q,
+		Status:     params.Status,
+		ProvinsiID: params.ProvinsiID,
+		KotaID:     params.KotaID,
+		SchoolType: params.SchoolType,
+		Cursor:     params.Cursor,
+		Limit:      params.Limit,
 	}
 
 	rows, nextCursor, err := s.storeRepo.ListSchoolsAdmin(ctx, filter)

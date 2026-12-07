@@ -27,10 +27,13 @@ func (h *Handler) AdminListSchools(c echo.Context) error {
 	}
 
 	schools, nextCursor, counts, err := h.svc.AdminListSchools(c.Request().Context(), service.AdminListSchoolsParams{
-		Limit:  limit,
-		Cursor: cursor,
-		Q:      q,
-		Status: statusFilter,
+		Limit:      limit,
+		Cursor:     cursor,
+		Q:          q,
+		Status:     statusFilter,
+		ProvinsiID: c.QueryParam("provinsi_id"),
+		KotaID:     c.QueryParam("kota_id"),
+		SchoolType: c.QueryParam("school_type"),
 	})
 	if err != nil {
 		return mapServiceError(c, err)

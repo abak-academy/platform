@@ -2,6 +2,8 @@ import * as React from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { toast } from "sonner";
+import { ApiError } from "@/lib/api";
 import CompleteProfilePage from "./page";
 
 const replace = vi.fn();
@@ -128,6 +130,7 @@ describe("CompleteProfilePage", () => {
     replace.mockReset();
     mutateAsync.mockReset();
     mutateAsync.mockResolvedValue({});
+    (toast.error as ReturnType<typeof vi.fn>).mockReset();
     authStore = { token: "token", user: { name: "Google Student" } };
     profileState = { data: { auth_provider: "google" }, isLoading: false };
   });
@@ -241,6 +244,22 @@ describe("CompleteProfilePage", () => {
     );
     const callArg = mutateAsync.mock.calls[0][0] as Record<string, unknown>;
     expect(callArg.school_id).toBe("");
+  });
+
+  it("shows a humanized message instead of the raw server error on submit failure", async () => {
+    mutateAsync.mockRejectedValueOnce(new ApiError("invalid_kota", "kota_id must reference an existing city", 422));
+    renderPage();
+
+    const [, , grade] = screen.getAllByRole("combobox");
+    fireEvent.click(screen.getByRole("option", { name: "School One" }));
+    fireEvent.change(grade, { target: { value: "12" } });
+    fireEvent.click(screen.getByRole("button", { name: "Lanjutkan" }));
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalled());
+    const message = (toast.error as ReturnType<typeof vi.fn>).mock.calls[0][0] as string;
+    expect(message).not.toBe("kota_id must reference an existing city");
+    expect(message).not.toBe("Gagal menyimpan profil.");
+    expect(message).toMatch(/kota/i);
   });
 });
 

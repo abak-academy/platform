@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"time"
 
 	"akademi-bimbel/internal/model"
 )
@@ -20,15 +21,19 @@ type SchoolAdminRow struct {
 // ListSchoolsAdmin / CountSchoolsAdmin. The two share buildSchoolFilterSQL so
 // the WHERE clause used to page can never drift from the one used to count.
 type SchoolAdminFilter struct {
-	Q      string // matches name/code/npsn, case-insensitive substring
-	Status string // "active" or "deactivated"; empty means no filter
-	Cursor string
-	Limit  int
+	Q          string // matches name/code/npsn, case-insensitive substring
+	Status     string // "active" or "deactivated"; empty means no filter
+	ProvinsiID string
+	KotaID     string
+	SchoolType string // matches one entry of school_types, case-insensitive
+	Cursor     string
+	Limit      int
 }
 
-// buildSchoolFilterSQL returns the shared WHERE clause (q/status only —
-// no cursor, no LIMIT) plus its args, so ListSchoolsAdmin and
-// CountSchoolsAdmin filter identically. argNum is the next free placeholder.
+// buildSchoolFilterSQL returns the shared WHERE clause (q/status/provinsi/kota/
+// school_type — no cursor, no LIMIT) plus its args, so ListSchoolsAdmin,
+// CountSchoolsAdmin, and ListSchoolsForExport filter identically. argNum is
+// the next free placeholder.
 func buildSchoolFilterSQL(filter SchoolAdminFilter, argNum int) (string, []any, int) {
 	where := ""
 	args := []any{}
@@ -41,6 +46,21 @@ func buildSchoolFilterSQL(filter SchoolAdminFilter, argNum int) (string, []any, 
 	if filter.Status != "" {
 		where += fmt.Sprintf(` AND s.status = $%d`, argNum)
 		args = append(args, filter.Status)
+		argNum++
+	}
+	if filter.ProvinsiID != "" {
+		where += fmt.Sprintf(` AND s.provinsi_id = $%d`, argNum)
+		args = append(args, filter.ProvinsiID)
+		argNum++
+	}
+	if filter.KotaID != "" {
+		where += fmt.Sprintf(` AND s.kota_id = $%d`, argNum)
+		args = append(args, filter.KotaID)
+		argNum++
+	}
+	if filter.SchoolType != "" {
+		where += fmt.Sprintf(` AND EXISTS (SELECT 1 FROM unnest(s.school_types) AS school_type WHERE UPPER(BTRIM(school_type)) = $%d)`, argNum)
+		args = append(args, filter.SchoolType)
 		argNum++
 	}
 
@@ -150,6 +170,61 @@ func (r *Repository) CountSchoolsAdmin(ctx context.Context, filter SchoolAdminFi
 	var counts SchoolAdminCounts
 	err := r.pool.QueryRow(ctx, query, args...).Scan(&counts.Total, &counts.Active, &counts.Students)
 	return counts, err
+}
+
+// SchoolExportRow is one row of ListSchoolsForExport: the admin export needs
+// province/city names and a computed student count, not just the raw
+// school columns, so it is a distinct shape from SchoolAdminRow rather than
+// reusing it.
+type SchoolExportRow struct {
+	NPSN         *string
+	Code         string
+	Name         string
+	SchoolTypes  []string
+	ProvinsiName *string
+	KotaName     *string
+	Alamat       *string
+	Status       string
+	StudentCount int
+	CreatedAt    time.Time
+}
+
+// ListSchoolsForExport returns every school matching filter, unpaginated —
+// the on-screen list stays cursor-paginated via ListSchoolsAdmin, but an
+// export must return the whole filtered set in one response. Callers are
+// expected to bound the result with CountSchoolsAdmin first; this method
+// does not enforce a cap itself.
+func (r *Repository) ListSchoolsForExport(ctx context.Context, filter SchoolAdminFilter) ([]SchoolExportRow, error) {
+	query := `SELECT s.npsn, s.code, s.name, s.school_types, p.name, c.name, s.alamat, s.status,
+		(SELECT COUNT(*) FROM users WHERE school_id = s.id AND role = 'student' AND status != 'deleted') AS student_count,
+		s.created_at
+		FROM school s
+		LEFT JOIN province p ON p.id = s.provinsi_id
+		LEFT JOIN city c ON c.id = s.kota_id
+		WHERE 1=1`
+
+	filterWhere, args, _ := buildSchoolFilterSQL(filter, 1)
+	query += filterWhere
+	query += ` ORDER BY s.name ASC, s.id ASC`
+
+	rows, err := r.pool.Query(ctx, query, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	out := []SchoolExportRow{}
+	for rows.Next() {
+		var row SchoolExportRow
+		if err := rows.Scan(
+			&row.NPSN, &row.Code, &row.Name, &row.SchoolTypes, &row.ProvinsiName, &row.KotaName, &row.Alamat,
+			&row.Status, &row.StudentCount, &row.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		out = append(out, row)
+	}
+	return out, rows.Err()
 }
 
 var (
