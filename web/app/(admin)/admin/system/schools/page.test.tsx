@@ -131,13 +131,13 @@ vi.mock("sonner", () => ({
   },
 }));
 
-// Defaults to true so every pre-existing Edit/Deactivate test below keeps
-// exercising a super_admin-like, full-write view unchanged; the admin_exam/
-// admin_store (schools:create only) gating gets its own test flipping this.
-let mockCanWrite = true;
+// Defaults to super_admin-like (update + write) so every Edit/Deactivate test
+// below keeps a full view; the admin_exam/admin_store gating narrows it.
+const SUPER_ADMIN_CAPS = ["schools:create", "schools:update", "schools:write"];
+let mockCaps = new Set(SUPER_ADMIN_CAPS);
 
 vi.mock("@/lib/hooks/use-capability", () => ({
-  useHasCapability: () => mockCanWrite,
+  useHasCapability: (cap: string) => mockCaps.has(cap),
 }));
 
 const sampleSchools: School[] = [
@@ -197,7 +197,7 @@ describe("SystemSchoolsPage", () => {
     bulkPresignMutateAsync.mockReset();
     bulkEnqueueMutateAsync.mockReset();
     jobStatusState = { data: null };
-    mockCanWrite = true;
+    mockCaps = new Set(SUPER_ADMIN_CAPS);
     mockDownloadSchoolExport.mockReset();
     mockDownloadSchoolExport.mockResolvedValue(undefined);
   });
@@ -514,8 +514,28 @@ describe("SystemSchoolsPage", () => {
     });
   });
 
-  it("hides edit and deactivate for a role that only holds schools:create (admin_exam/admin_store)", async () => {
-    mockCanWrite = false;
+  it("shows edit but not deactivate for a role holding schools:update without schools:write (admin_exam/admin_store)", async () => {
+    mockCaps = new Set(["schools:create", "schools:update"]);
+
+    renderPage(<SystemSchoolsPage />);
+
+    await waitFor(() => expect(screen.getByText("SMAN 1 Jakarta")).toBeInTheDocument());
+
+    const s1Row = schoolRecord("SMAN 1 Jakarta");
+    fireEvent.pointerDown(
+      within(s1Row).getByRole("button", { name: "" }),
+      { button: 0 }
+    );
+
+    expect(await screen.findByText("Edit")).toBeInTheDocument();
+    expect(screen.queryByText("Nonaktifkan")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByText("SMAN 1 Jakarta"));
+    expect(screen.getByText("Edit data sekolah")).toBeInTheDocument();
+  });
+
+  it("hides edit and deactivate for a role without schools:update or schools:write", async () => {
+    mockCaps = new Set(["schools:create"]);
 
     renderPage(<SystemSchoolsPage />);
 

@@ -85,8 +85,9 @@ const EMPTY_FORM: SchoolForm = {
 export default function SystemSchoolsPage() {
   const { t, lang } = useTranslation();
   const numberLocale = lang === "en" ? "en-US" : "id-ID";
-  // admin_exam/admin_store hold schools:create (register schools) but not
-  // schools:write — they must never see edit/deactivate for an existing row.
+  // admin_exam/admin_store hold schools:update (edit) but not schools:write —
+  // they must never see deactivate/activate for an existing row.
+  const canUpdate = useHasCapability("schools:update");
   const canWrite = useHasCapability("schools:write");
   // searchInput is the raw input value; debouncedSearch is what actually goes
   // to the server (q param) and into filterKey below, so pagination doesn't
@@ -383,7 +384,7 @@ export default function SystemSchoolsPage() {
       header: "",
       align: "right",
       cell: (school) =>
-        canWrite ? (
+        canUpdate || canWrite ? (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" size="icon-xs" className="rounded-full">
@@ -391,16 +392,20 @@ export default function SystemSchoolsPage() {
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={() => handleEditOpen(school)}>
-                <Edit className="mr-2 size-4" />
-                {t("schools_action_edit")}
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => handleStatusToggle(school)}>
-                <Lock className="mr-2 size-4" />
-                {school.status === "active"
-                  ? t("accounts_action_deactivate")
-                  : t("accounts_action_activate")}
-              </DropdownMenuItem>
+              {canUpdate && (
+                <DropdownMenuItem onClick={() => handleEditOpen(school)}>
+                  <Edit className="mr-2 size-4" />
+                  {t("schools_action_edit")}
+                </DropdownMenuItem>
+              )}
+              {canWrite && (
+                <DropdownMenuItem onClick={() => handleStatusToggle(school)}>
+                  <Lock className="mr-2 size-4" />
+                  {school.status === "active"
+                    ? t("accounts_action_deactivate")
+                    : t("accounts_action_activate")}
+                </DropdownMenuItem>
+              )}
             </DropdownMenuContent>
           </DropdownMenu>
         ) : null,
@@ -568,7 +573,7 @@ export default function SystemSchoolsPage() {
                   <p className="mt-3 text-xs leading-5 text-ink-500">
                     {inspectedSchool.alamat ?? (lang === "en" ? "Address not provided" : "Alamat belum tersedia")}
                   </p>
-                  {canWrite && (
+                  {canUpdate && (
                     <Button className="mt-5 rounded-md" onClick={() => handleEditOpen(inspectedSchool)}>
                       <Edit className="mr-2 size-4" />
                       {lang === "en" ? "Edit school record" : "Edit data sekolah"}
