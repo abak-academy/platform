@@ -245,11 +245,14 @@ func registerRoutes(e *echo.Echo, h *handler.Handler, svc *service.Service, jwtS
 	adminSchoolsCreate.POST("/bulk/presign", h.AdminPresignSchoolBulkUpload)
 	adminSchoolsCreate.POST("/bulk", h.AdminBulkImportSchools)
 
-	// Update and status-change stay schools:write-only; admin_exam/admin_store may
-	// only create schools, never edit or deactivate them.
+	// Editing accepts schools:update (admin_exam/admin_store); status-change stays
+	// schools:write-only, so only super_admin may deactivate a school.
+	adminSchoolsUpdate := admin.Group("/schools")
+	adminSchoolsUpdate.Use(handler.RBACMiddleware("schools:update"))
+	adminSchoolsUpdate.PUT("/:id", h.AdminUpdateSchool)
+
 	adminSchoolsWrite := admin.Group("/schools")
 	adminSchoolsWrite.Use(handler.RBACMiddleware("schools:write"))
-	adminSchoolsWrite.PUT("/:id", h.AdminUpdateSchool)
 	adminSchoolsWrite.PATCH("/:id", h.AdminChangeSchoolStatus)
 
 	// Sibling group, not a sub-route of the groups above: schools:write/schools:create
