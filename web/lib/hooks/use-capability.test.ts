@@ -22,6 +22,7 @@ describe("admin_exam capabilities", () => {
     "exam-grants:write",
     "product-relations:write",
     "schools:read",
+    "schools:update",
   ])("grants '%s'", (cap) => {
     expect(hasCapability("admin_exam", cap)).toBe(true);
   });

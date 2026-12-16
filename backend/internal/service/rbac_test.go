@@ -106,25 +106,29 @@ func TestHasCapability_SuperAdminSchoolsWrite(t *testing.T) {
 	}
 }
 
-// TestHasCapability_SchoolsCreate pins the Feature 2 grant: admin_exam/admin_store
-// may create and bulk-import schools but not update or deactivate them, and
+// TestHasCapability_SchoolsCreate pins the grant: admin_exam/admin_store may
+// create, bulk-import and edit schools but not deactivate them, and
 // admin_school's capabilities are untouched.
 func TestHasCapability_SchoolsCreate(t *testing.T) {
 	tests := []struct {
 		role       string
 		wantCreate bool
+		wantUpdate bool
 		wantWrite  bool
 	}{
-		{RoleAdminExam, true, false},
-		{RoleAdminStore, true, false},
-		{RoleAdminSchool, false, false},
-		{RoleStudent, false, false},
-		{RoleSuperAdmin, true, true},
+		{RoleAdminExam, true, true, false},
+		{RoleAdminStore, true, true, false},
+		{RoleAdminSchool, false, false, false},
+		{RoleStudent, false, false, false},
+		{RoleSuperAdmin, true, true, true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.role, func(t *testing.T) {
 			if got := HasCapability(tt.role, "schools:create"); got != tt.wantCreate {
 				t.Errorf("HasCapability(%q, schools:create) = %v, want %v", tt.role, got, tt.wantCreate)
+			}
+			if got := HasCapability(tt.role, "schools:update"); got != tt.wantUpdate {
+				t.Errorf("HasCapability(%q, schools:update) = %v, want %v", tt.role, got, tt.wantUpdate)
 			}
 			if got := HasCapability(tt.role, "schools:write"); got != tt.wantWrite {
 				t.Errorf("HasCapability(%q, schools:write) = %v, want %v", tt.role, got, tt.wantWrite)
@@ -178,6 +182,7 @@ func TestAdminExamCapabilities(t *testing.T) {
 		"product-relations:write",
 		"schools:read",
 		"schools:create",
+		"schools:update",
 		"exam-preview:read",
 	}
 	got := Capabilities(RoleAdminExam)

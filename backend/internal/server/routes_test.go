@@ -294,8 +294,10 @@ func TestRegisterRoutes_ExamModuleGates(t *testing.T) {
 		{"bulk revoke", http.MethodPost, grants + "/revoke/bulk", "{}", []string{service.RoleSuperAdmin}},
 		{"list schools", http.MethodGet, "/api/v1/admin/schools?status=bad", "", []string{service.RoleAdminExam, service.RoleAdminStore, service.RoleSuperAdmin}},
 		// admin_exam/admin_store hold schools:create (Feature: school self-service) —
-		// they may register schools, but not edit/deactivate them (no schools:write).
+		// they may register and edit schools (schools:update), but not deactivate them (no schools:write).
 		{"create school", http.MethodPost, "/api/v1/admin/schools", "{bad", []string{service.RoleSuperAdmin, service.RoleAdminExam, service.RoleAdminStore}},
+		{"update school", http.MethodPut, "/api/v1/admin/schools/00000000-0000-0000-0000-000000000001", "{bad", []string{service.RoleSuperAdmin, service.RoleAdminExam, service.RoleAdminStore}},
+		{"change school status", http.MethodPatch, "/api/v1/admin/schools/00000000-0000-0000-0000-000000000001", "{bad", []string{service.RoleSuperAdmin}},
 		{"import schools", http.MethodPost, "/api/v1/admin/schools/bulk", "{bad", []string{service.RoleSuperAdmin, service.RoleAdminExam, service.RoleAdminStore}},
 		{"product relations", http.MethodPut, "/api/v1/admin/products/00000000-0000-0000-0000-000000000001/relations", "{bad", []string{service.RoleAdminExam, service.RoleSuperAdmin}},
 	}
