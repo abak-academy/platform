@@ -168,7 +168,7 @@ export function ParticipantPicker({
         <Input
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder={t("students_search_placeholder")}
+          placeholder={t("students_search_email_placeholder")}
           className="h-9 pl-9 text-xs"
         />
       </div>

@@ -326,3 +326,58 @@ func TestGetStudentByID_EmptySchoolID(t *testing.T) {
 		}
 	})
 }
+
+func TestStudentSearch_matchesNameUsernameAndEmailLiterally(t *testing.T) {
+	pool := newGradingTestPool(t)
+	r := New(pool)
+	ctx := context.Background()
+	suffix := uuid.NewString()[:8]
+	schoolID := insertSchoolForAdminStudentsTest(t, r, "Search "+suffix, "srch_"+suffix)
+	otherSchoolID := insertSchoolForAdminStudentsTest(t, r, "Search Other "+suffix, "srco_"+suffix)
+
+	seed := func(school, name, username, email string) string {
+		t.Helper()
+		var id string
+		if err := r.pool.QueryRow(ctx,
+			`INSERT INTO users (name, username, email, role, school_id, status, jenjang, grade, otp_enabled)
+			 VALUES ($1, $2, $3, 'student', $4, 'active', 'sma', 10, false) RETURNING id`,
+			name, username, email, school,
+		).Scan(&id); err != nil {
+			t.Fatalf("insert student: %v", err)
+		}
+		return id
+	}
+	underscore := seed(schoolID, "Percent 50% "+suffix, "u_a"+suffix, "mail_a"+suffix+"@test.local")
+	plain := seed(schoolID, "Plain 500 "+suffix, "uxa"+suffix, "mailxa"+suffix+"@test.local")
+	elsewhere := seed(otherSchoolID, "Elsewhere "+suffix, "uyb"+suffix, "mailyb"+suffix+"@test.local")
+
+	tests := []struct {
+		name       string
+		q          string
+		wantSchool []string
+		wantAll    []string
+	}{
+		{"name", "plain 500 " + suffix, []string{plain}, []string{plain}},
+		{"username", "UXA" + suffix, []string{plain}, []string{plain}},
+		{"email", "MAILXA" + suffix + "@test", []string{plain}, []string{plain}},
+		{"underscore in username is literal", "u_a" + suffix, []string{underscore}, []string{underscore}},
+		{"underscore in email is literal", "mail_a" + suffix, []string{underscore}, []string{underscore}},
+		{"percent is literal", "50% " + suffix, []string{underscore}, []string{underscore}},
+		{"other school's email stays out of the school scope", "mailyb" + suffix, nil, []string{elsewhere}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			filter := StudentFilter{Q: tt.q}
+			assertStudentIDsExactlyOnce(t, walkSchoolStudentPages(t, r, schoolID, filter), tt.wantSchool)
+			assertStudentIDsExactlyOnce(t, walkCrossSchoolStudentPages(t, r, filter), tt.wantAll)
+
+			counts, err := r.CountStudentsAdmin(ctx, schoolID, filter)
+			if err != nil {
+				t.Fatalf("CountStudentsAdmin: %v", err)
+			}
+			if counts.Total != len(tt.wantSchool) {
+				t.Errorf("Total = %d, want %d", counts.Total, len(tt.wantSchool))
+			}
+		})
+	}
+}

@@ -659,7 +659,7 @@ export default function SchoolStudentsPage() {
                 <Input
                   value={searchInput}
                   onChange={(e) => setSearchInput(e.target.value)}
-                  placeholder={t("students_search_placeholder")}
+                  placeholder={t("students_search_email_placeholder")}
                   className="h-10 w-full rounded-sm bg-surface pl-9 text-xs"
                 />
               </div>
