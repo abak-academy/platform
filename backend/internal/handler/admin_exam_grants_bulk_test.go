@@ -27,7 +27,7 @@ var examGrantBulkKeyRe = regexp.MustCompile(`^exam-grant-bulk/[0-9a-f-]{36}/[0-9
 const testExamID = "11111111-1111-1111-1111-111111111111"
 
 // newExamGrantBulkRouter mirrors routes.go's adminExamGrants group — the
-// RBACMiddleware("exam-grants-bulk:write") guard (super_admin only) is the point
+// RBACMiddleware("exam-grants-bulk:write") guard (super_admin and admin_exam) is the point
 // of this route, so these tests drive the real router rather than calling
 // the handler directly.
 func newExamGrantBulkRouter(t *testing.T, h *handler.Handler) *echo.Echo {
@@ -122,14 +122,40 @@ func TestAdminPresignExamGrantBulkUpload_InvalidExamID_400(t *testing.T) {
 	}
 }
 
-// TestAdminExamGrantBulkRoutes_NonSuperAdmin_403 is the super-admin-only
-// guard: admin_school and admin_exam manage rosters/content, not cross-school
-// bulk grants, and must not reach either bulk route.
-func TestAdminExamGrantBulkRoutes_NonSuperAdmin_403(t *testing.T) {
+// TestAdminExamGrantBulkRoutes_AdminExam_passesTheGuard: admin_exam may use the CSV
+// flow. The enqueue body has no file_key, so 400 proves it reached the handler.
+func TestAdminExamGrantBulkRoutes_AdminExam_passesTheGuard(t *testing.T) {
+	base := "/admin/exam-grants/bulk"
+	tests := []struct {
+		name, path, body string
+		want             int
+	}{
+		{"presign", base + "/presign?exam_id=" + testExamID + "&filename=students.csv", "", http.StatusOK},
+		{"enqueue", base, `{"exam_id":"` + testExamID + `"}`, http.StatusBadRequest},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			e := newExamGrantBulkRouter(t, newExamGrantBulkPresignHandler(t))
+			e.Use(claimsInjector(&infra.Claims{Sub: "ae1", Role: "admin_exam"}))
+
+			req := httptest.NewRequest(http.MethodPost, tt.path, strings.NewReader(tt.body))
+			req.Header.Set("Content-Type", "application/json")
+			rec := httptest.NewRecorder()
+			e.ServeHTTP(rec, req)
+
+			if rec.Code != tt.want {
+				t.Fatalf("status = %d, want %d: %s", rec.Code, tt.want, rec.Body.String())
+			}
+		})
+	}
+}
+
+// TestAdminExamGrantBulkRoutes_Forbidden: cross-school bulk grants belong to
+// super_admin and admin_exam; nobody else may reach either bulk route.
+func TestAdminExamGrantBulkRoutes_Forbidden(t *testing.T) {
 	schoolID := "22222222-2222-2222-2222-222222222222"
 	roles := map[string]*infra.Claims{
 		"admin_school": {Sub: "as1", Role: "admin_school", SchoolID: &schoolID},
-		"admin_exam":   {Sub: "ae1", Role: "admin_exam"},
 		"admin_store":  {Sub: "at1", Role: "admin_store"},
 		"student":      {Sub: "st1", Role: "student"},
 	}

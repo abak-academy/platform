@@ -288,10 +288,10 @@ func TestRegisterRoutes_ExamModuleGates(t *testing.T) {
 		{"grant", http.MethodPost, grants, "{}", []string{service.RoleAdminExam, service.RoleSuperAdmin}},
 		{"revoke", http.MethodPost, grants + "/revoke", "{}", []string{service.RoleAdminExam, service.RoleSuperAdmin}},
 		{"search students", http.MethodGet, grants + "/students/search?school_id=bad", "", []string{service.RoleAdminExam, service.RoleSuperAdmin}},
-		{"bulk grant presign", http.MethodPost, grants + "/bulk/presign", "", []string{service.RoleSuperAdmin}},
-		{"bulk grant", http.MethodPost, grants + "/bulk", "{}", []string{service.RoleSuperAdmin}},
-		{"bulk revoke presign", http.MethodPost, grants + "/revoke/bulk/presign", "", []string{service.RoleSuperAdmin}},
-		{"bulk revoke", http.MethodPost, grants + "/revoke/bulk", "{}", []string{service.RoleSuperAdmin}},
+		{"bulk grant presign", http.MethodPost, grants + "/bulk/presign", "", []string{service.RoleAdminExam, service.RoleSuperAdmin}},
+		{"bulk grant", http.MethodPost, grants + "/bulk", "{}", []string{service.RoleAdminExam, service.RoleSuperAdmin}},
+		{"bulk revoke presign", http.MethodPost, grants + "/revoke/bulk/presign", "", []string{service.RoleAdminExam, service.RoleSuperAdmin}},
+		{"bulk revoke", http.MethodPost, grants + "/revoke/bulk", "{}", []string{service.RoleAdminExam, service.RoleSuperAdmin}},
 		{"list schools", http.MethodGet, "/api/v1/admin/schools?status=bad", "", []string{service.RoleAdminExam, service.RoleAdminStore, service.RoleSuperAdmin}},
 		// admin_exam/admin_store hold schools:create (Feature: school self-service) —
 		// they may register and edit schools (schools:update), but not deactivate them (no schools:write).

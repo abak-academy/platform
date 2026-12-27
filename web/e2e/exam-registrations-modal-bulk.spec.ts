@@ -315,7 +315,7 @@ test("admin_school keeps order flow inside modal through preview/create/SnapChec
   await expect(dialog.getByRole("button", { name: /^(Bayar|Pay)$/i })).toBeVisible();
 });
 
-test("admin_exam grants and revokes manually, with no CSV mode and no order flow", async ({ page, context }) => {
+test("admin_exam grants manually, has the CSV modes, and has no order flow", async ({ page, context }) => {
   await seedAdmin(context, ADMIN_EXAM);
   await mockExamRegistrationsBackend(page);
 
@@ -327,12 +327,12 @@ test("admin_exam grants and revokes manually, with no CSV mode and no order flow
   await page.getByTestId("open-grant-modal").click();
   const dialog = page.getByRole("dialog", { name: /Beri Akses|Grant Access/i });
   await expect(dialog).toBeVisible();
-  await expect(dialog.getByTestId("grant-mode-toggle")).toHaveCount(0);
+  await expect(dialog.getByTestId("grant-mode-toggle")).toBeVisible();
   await dialog.getByRole("checkbox", { name: "Andi Saputra" }).click();
   await dialog.getByRole("button", { name: /Beri Akses|Grant Access/i }).last().click();
   await expect(dialog.getByText("@andi123")).toBeVisible();
   await dialog.getByRole("button", { name: "Close" }).click();
 
   await page.getByTestId("open-revoke-modal").click();
-  await expect(page.getByTestId("revoke-mode-toggle")).toHaveCount(0);
+  await expect(page.getByTestId("revoke-mode-toggle")).toBeVisible();
 });

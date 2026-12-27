@@ -1112,7 +1112,7 @@ describe("ExamRegistrationsTab — roster search and status counts", () => {
   });
 });
 
-describe("ExamRegistrationsTab — admin_exam grant and revoke (no bulk CSV)", () => {
+describe("ExamRegistrationsTab — admin_exam grant and revoke", () => {
   beforeEach(() => {
     authUser = { role: "admin_exam" };
     rosterData = { data: [] };
@@ -1180,25 +1180,24 @@ describe("ExamRegistrationsTab — admin_exam grant and revoke (no bulk CSV)", (
     expect(dialog.queryByText("bulk_exam_order_preview")).not.toBeInTheDocument();
   });
 
-  it("grants from the manual picker only — no CSV mode", () => {
+  it("offers the CSV mode beside the manual picker when granting", () => {
     render(<ExamRegistrationsTab examId="exam-1" examName="Tryout UTBK 2026" />, {
       wrapper: wrapperFactory(),
     });
 
     const dialog = openGrantModal();
     expect(dialog.getByTestId("participant-add")).toBeInTheDocument();
-    expect(dialog.queryByTestId("grant-mode-toggle")).not.toBeInTheDocument();
-    expect(dialog.queryByTestId("grant-mode-csv")).not.toBeInTheDocument();
+    fireEvent.click(dialog.getByTestId("grant-mode-csv"));
+    expect(dialog.queryByTestId("participant-add")).not.toBeInTheDocument();
   });
 
-  it("revokes from the manual list only — no CSV mode", () => {
+  it("offers the CSV mode when revoking", () => {
     render(<ExamRegistrationsTab examId="exam-1" examName="Tryout UTBK 2026" />, {
       wrapper: wrapperFactory(),
     });
 
     const dialog = openRevokeModal();
-    expect(dialog.queryByTestId("revoke-mode-toggle")).not.toBeInTheDocument();
-    expect(dialog.queryByTestId("revoke-mode-csv")).not.toBeInTheDocument();
+    expect(dialog.getByTestId("revoke-mode-csv")).toBeInTheDocument();
   });
 
   // Positive control: the order flow still belongs to admin_school, so the

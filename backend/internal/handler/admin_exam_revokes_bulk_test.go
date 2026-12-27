@@ -25,7 +25,7 @@ import (
 var examRevokeBulkKeyRe = regexp.MustCompile(`^exam-revoke-bulk/[0-9a-f-]{36}/[0-9a-f-]{36}-`)
 
 // newExamRevokeRouter mirrors routes.go's adminExamGrants group — the
-// RBACMiddleware("exam-grants:write") guard (super_admin only) is the point
+// RBACMiddleware("exam-grants:write") guard (super_admin and admin_exam) is the point
 // of these routes, so these tests drive the real router rather than calling
 // the handlers directly.
 func newExamRevokeRouter(t *testing.T, h *handler.Handler) *echo.Echo {
@@ -119,29 +119,53 @@ func TestAdminRevokeExamAccess_MissingStudentIDs_400(t *testing.T) {
 	}
 }
 
-// TestAdminExamRevokeRoutes_Forbidden is the guard for who may revoke:
-// admin_exam may revoke one at a time but never in bulk.
+// TestAdminExamRevokeBulkRoutes_AdminExam_passesTheGuard: admin_exam may use the CSV
+// flow. The enqueue body has no file_key, so 400 proves it reached the handler.
+func TestAdminExamRevokeBulkRoutes_AdminExam_passesTheGuard(t *testing.T) {
+	base := "/admin/exam-grants/revoke/bulk"
+	tests := []struct {
+		name, path, body string
+		want             int
+	}{
+		{"presign", base + "/presign?exam_id=" + testExamID + "&filename=students.csv", "", http.StatusOK},
+		{"enqueue", base, `{"exam_id":"` + testExamID + `"}`, http.StatusBadRequest},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			e := newExamRevokeRouter(t, newExamRevokePresignHandler(t))
+			e.Use(claimsInjector(&infra.Claims{Sub: "ae1", Role: "admin_exam"}))
+
+			req := httptest.NewRequest(http.MethodPost, tt.path, strings.NewReader(tt.body))
+			req.Header.Set("Content-Type", "application/json")
+			rec := httptest.NewRecorder()
+			e.ServeHTTP(rec, req)
+
+			if rec.Code != tt.want {
+				t.Fatalf("status = %d, want %d: %s", rec.Code, tt.want, rec.Body.String())
+			}
+		})
+	}
+}
+
+// TestAdminExamRevokeRoutes_Forbidden is the guard for who may not revoke, by
+// hand or in bulk.
 func TestAdminExamRevokeRoutes_Forbidden(t *testing.T) {
 	schoolID := "22222222-2222-2222-2222-222222222222"
 	roles := map[string]*infra.Claims{
 		"admin_school": {Sub: "as1", Role: "admin_school", SchoolID: &schoolID},
-		"admin_exam":   {Sub: "ae1", Role: "admin_exam"},
 		"admin_store":  {Sub: "at1", Role: "admin_store"},
 		"student":      {Sub: "st1", Role: "student"},
 	}
 	targets := []struct {
-		name, path, body, allowedRole string
+		name, path, body string
 	}{
-		{"revoke", "/admin/exam-grants/revoke", `{"exam_id":"` + testExamID + `","student_ids":["44444444-4444-4444-4444-444444444444"]}`, "admin_exam"},
-		{"presign", "/admin/exam-grants/revoke/bulk/presign?exam_id=" + testExamID + "&filename=revokes.csv", "", ""},
-		{"enqueue", "/admin/exam-grants/revoke/bulk", `{"exam_id":"` + testExamID + `","file_key":"exam-revoke-bulk/` + testExamID + `/x.csv"}`, ""},
+		{"revoke", "/admin/exam-grants/revoke", `{"exam_id":"` + testExamID + `","student_ids":["44444444-4444-4444-4444-444444444444"]}`},
+		{"presign", "/admin/exam-grants/revoke/bulk/presign?exam_id=" + testExamID + "&filename=revokes.csv", ""},
+		{"enqueue", "/admin/exam-grants/revoke/bulk", `{"exam_id":"` + testExamID + `","file_key":"exam-revoke-bulk/` + testExamID + `/x.csv"}`},
 	}
 
 	for role, claims := range roles {
 		for _, target := range targets {
-			if role == target.allowedRole {
-				continue
-			}
 			t.Run(role+"/"+target.name, func(t *testing.T) {
 				e := newExamRevokeRouter(t, newExamRevokePresignHandler(t))
 				e.Use(claimsInjector(claims))

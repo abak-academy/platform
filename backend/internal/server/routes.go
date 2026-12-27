@@ -372,7 +372,7 @@ func registerRoutes(e *echo.Echo, h *handler.Handler, svc *service.Service, jwtS
 	adminUploads.POST("/audio", h.AdminUploadAudio)
 
 	// Admin exam grant routes (super_admin and admin_exam). The bulk CSV routes
-	// need "exam-grants-bulk:write" on top, which only super_admin's "*" satisfies.
+	// need "exam-grants-bulk:write" on top; both roles hold it.
 	adminExamGrants := admin.Group("/exam-grants")
 	adminExamGrants.Use(handler.RBACMiddleware("exam-grants:write"))
 	adminExamGrants.POST("", h.AdminGrantExamAccess)

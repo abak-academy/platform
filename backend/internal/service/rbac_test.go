@@ -179,6 +179,7 @@ func TestAdminExamCapabilities(t *testing.T) {
 		"results-answers:read",
 		"results-workspace:read",
 		"exam-grants:write",
+		"exam-grants-bulk:write",
 		"product-relations:write",
 		"schools:read",
 		"schools:create",
@@ -222,7 +223,7 @@ func TestExamModuleCapabilities(t *testing.T) {
 		wantSchoolsRead     bool
 	}{
 		{RoleStudent, false, false, false, false},
-		{RoleAdminExam, true, false, true, true},
+		{RoleAdminExam, true, true, true, true},
 		{RoleAdminStore, false, false, false, true},
 		{RoleAdminSchool, false, false, false, false},
 		{RoleSuperAdmin, true, true, true, true},
