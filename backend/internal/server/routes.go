@@ -383,8 +383,8 @@ func registerRoutes(e *echo.Echo, h *handler.Handler, svc *service.Service, jwtS
 	adminExamGrants.POST("/revoke/bulk/presign", h.AdminPresignExamRevokeBulkUpload, handler.RBACMiddleware("exam-grants-bulk:write"))
 	adminExamGrants.POST("/revoke/bulk", h.AdminEnqueueExamRevokeBulk, handler.RBACMiddleware("exam-grants-bulk:write"))
 
-	// Admin bulk-exam-order routes (FR-BULK-01..07). admin_school +
-	// super_admin + admin_store may all order exams; capability is
+	// Admin bulk-exam-order routes (FR-BULK-01..07). admin_school and
+	// super_admin may order exams, admin_store may not; capability is
 	// "bulk-exam-orders:write".
 	adminBulkExamOrders := admin.Group("/bulk-exam-orders")
 	adminBulkExamOrders.Use(handler.RBACMiddleware("bulk-exam-orders:write"))

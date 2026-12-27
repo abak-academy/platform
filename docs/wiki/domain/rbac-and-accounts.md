@@ -21,7 +21,7 @@ created only via `/auth/register` or `/auth/google`, never by an operator.
 | Role | Capabilities |
 |---|---|
 | `student` | none |
-| `admin_exam` | `questions:*`, `tests:*`, `products(exam):*`, `products(course):*`, `sections:*`, `sessions:*`, `uploads:write`, `results:read`, `students:*`, `student-passwords:write`, `student-scope:all`, `results-answers:read`, `results-workspace:read`, `exam-grants:write`, `product-relations:write`, `schools:read` |
+| `admin_exam` | `questions:*`, `tests:*`, `products(exam):*`, `products(course):*`, `sections:*`, `sessions:*`, `uploads:write`, `results:read`, `students:*`, `student-passwords:write`, `student-scope:all`, `results-answers:read`, `results-workspace:read`, `exam-grants:write`, `exam-grants-bulk:write`, `product-relations:write`, `schools:read` |
 | `admin_store` | `products(book\|course):write`, `sections:*`, `orders:*`, `promos:*`, `notifications:*`, `uploads:write` |
 | `admin_school` | `students:*`, `results:read`, `bulk-exam-orders:write`, `products(exam):read` |
 | `super_admin` | `*`, `schools:write` |
@@ -54,11 +54,13 @@ reads it from `use-capability.ts` to swap the Results/Leaderboard tabs for the w
 `admin_exam` and `super_admin` hold it, so both enrol participants directly with no order or
 payment, and each grant writes an `exam_grant.create` audit row. The four bulk CSV routes
 (`bulk`, `bulk/presign`, `revoke/bulk`, `revoke/bulk/presign`) add `exam-grants-bulk:write` per
-route, which only `super_admin`'s `*` satisfies, so `admin_exam` grants and revokes one batch of
-picked students at a time but cannot upload a CSV. The registrations tab reads both capabilities
+route; `admin_exam` holds it too, so both roles can grant and revoke by CSV. The registrations tab reads both capabilities
 (`ExamRegistrationsTab.tsx`). `product-relations:write` gates `PUT /admin/products/:id/relations`
 at the route and again in `UpdateProductRelations`; the "no live order" guard still applies to
 every role.
+
+`bulk-exam-orders:write` stays with `admin_school` and `super_admin`: a bulk order is bought for one
+school's students, and `admin_store` belongs to no school.
 
 `schools:read` gates only `GET /admin/schools` (the sibling group `adminSchoolsRead`); school
 create/update/status/bulk and `/admin/schools/options` stay `schools:write`, so `admin_exam` can
@@ -241,7 +243,7 @@ the three dashboard groups `adminDashboard` (`revenue:read`),
 (`routes.go:368-385`). Rows 11 (`adminSchools`) and 21 (`adminExamGrants`) were updated for
 `admin_exam`; the other documented rows are not wrong for the routes they cover; the
 matrix is just incomplete against HEAD `a5d92558`. Everything else checked in this page (roles,
-`roleCapabilities`, the C-1 course-read fix, the `admin_store` bulk-exam-orders gap) matches the
+`roleCapabilities`, the C-1 course-read fix, the `admin_store` bulk-exam-orders exclusion) matches the
 matrix as written.
 
 ## See also
