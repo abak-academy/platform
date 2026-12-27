@@ -160,6 +160,36 @@ func TestListPartnerStudents_isTheAllowedSchoolsPlusWhatTheMitraRegistered(t *te
 	})
 }
 
+func TestListPartnerStudents_searchesUsernameButNeverEmail(t *testing.T) {
+	svc, repo := newRealDBService(t)
+	ctx := context.Background()
+	partner := seedProgramAccount(t, repo, "active", "active", "", partnerOnlyPrograms).String()
+	schoolID := createTestSchool(t, svc)
+	name := "Gita " + uniqueSuffix()
+	id := seedStudent(t, repo, name, schoolID, "", false)
+
+	var username, email string
+	require.NoError(t, repo.Pool().QueryRow(ctx, `SELECT username, email FROM users WHERE id = $1`, id).Scan(&username, &email))
+
+	tests := []struct {
+		name string
+		q    string
+		want []string
+	}{
+		{"username", username, []string{name}},
+		{"a wildcard is literal", "st_" + username[3:], []string{}},
+		{"full email", email, []string{}},
+		{"part of the email", "stu-" + username[3:], []string{}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			page, err := svc.ListPartnerStudents(ctx, partner, []string{schoolID}, PartnerStudentListFilter{Q: tt.q})
+			require.NoError(t, err)
+			require.ElementsMatch(t, tt.want, namesOf(page))
+		})
+	}
+}
+
 func TestPartnerReissueStudentCredentials(t *testing.T) {
 	svc, repo := newRealDBService(t)
 	ctx := context.Background()

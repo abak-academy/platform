@@ -73,8 +73,9 @@ func partnerStudentWhere(partnerID string, schoolIDs []string, filter PartnerStu
 		argNum++
 	}
 	if filter.Q != "" {
-		where += fmt.Sprintf(` AND u.name ILIKE $%d`, argNum)
-		args = append(args, "%"+filter.Q+"%")
+		// Email is left out on purpose: matching it would let a Mitra infer an address it may not see.
+		where += fmt.Sprintf(` AND (u.name ILIKE $%d OR u.username ILIKE $%d)`, argNum, argNum)
+		args = append(args, "%"+escapeLike(filter.Q)+"%")
 		argNum++
 	}
 	return where, args, argNum

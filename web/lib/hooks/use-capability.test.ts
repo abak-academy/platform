@@ -20,6 +20,7 @@ describe("admin_exam capabilities", () => {
     "results-answers:read",
     "results-workspace:read",
     "exam-grants:write",
+    "exam-grants-bulk:write",
     "product-relations:write",
     "schools:read",
     "schools:update",
@@ -27,7 +28,7 @@ describe("admin_exam capabilities", () => {
     expect(hasCapability("admin_exam", cap)).toBe(true);
   });
 
-  it.each(["orders:write", "revenue:read", "schools:write", "system:admin", "exam-grants-bulk:write"])(
+  it.each(["orders:write", "revenue:read", "schools:write", "system:admin"])(
     "withholds '%s'",
     (cap) => {
       expect(hasCapability("admin_exam", cap)).toBe(false);

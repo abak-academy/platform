@@ -79,8 +79,8 @@ func appendStudentFilterSQL(query string, filter StudentFilter, schoolID string,
 		argNum++
 	}
 	if filter.Q != "" {
-		query += fmt.Sprintf(` AND u.name ILIKE $%d`, argNum)
-		args = append(args, "%"+filter.Q+"%")
+		query += fmt.Sprintf(` AND (u.name ILIKE $%d OR u.username ILIKE $%d OR u.email ILIKE $%d)`, argNum, argNum, argNum)
+		args = append(args, "%"+escapeLike(filter.Q)+"%")
 		argNum++
 	}
 	if filter.Grade != nil {
@@ -98,7 +98,7 @@ func appendStudentFilterSQL(query string, filter StudentFilter, schoolID string,
 
 // ListStudentsBySchool returns non-deleted students scoped to a school,
 // cursor-paginated (same shape as ListAdminUsers). Supports optional
-// status filter, free-text search on name/username, grade filter, and
+// status filter, free-text search on name/username/email, grade filter, and
 // jenjang filter.
 func (r *Repository) ListStudentsBySchool(ctx context.Context, schoolID string, filter StudentFilter) ([]StudentRow, string, error) {
 	if filter.Limit <= 0 {
@@ -329,9 +329,9 @@ func (r *Repository) SearchStudentsAcrossSchools(ctx context.Context, filter Stu
 		query += ` AND u.school_id IS NULL`
 	}
 	if filter.Q != "" {
-		query += fmt.Sprintf(` AND (u.name ILIKE $%d OR u.username ILIKE $%d)`, argNum, argNum+1)
-		args = append(args, "%"+filter.Q+"%", "%"+filter.Q+"%")
-		argNum += 2
+		query += fmt.Sprintf(` AND (u.name ILIKE $%d OR u.username ILIKE $%d OR u.email ILIKE $%d)`, argNum, argNum, argNum)
+		args = append(args, "%"+escapeLike(filter.Q)+"%")
+		argNum++
 	}
 	if filter.Grade != nil {
 		query += fmt.Sprintf(` AND u.grade = $%d`, argNum)
